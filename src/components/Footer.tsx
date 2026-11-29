@@ -14,12 +14,12 @@ export const Footer: React.FC<FooterProps> = ({ lang }) => {
   };
 
   return (
-    <footer className="py-12 border-t border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0f0f11] text-xs text-neutral-500">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-6">
+    <footer className="py-8 sm:py-12 border-t border-neutral-200 dark:border-neutral-800 bg-white/92 dark:bg-[#0b0d12]/92 text-xs text-neutral-500">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 sm:gap-6">
         
         {/* Brand & Copyright */}
-        <div className="flex items-center gap-3">
-          <span className="w-2 h-2 rounded-xs bg-blue-600 inline-block"></span>
+        <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-2.5 gap-y-1 text-center sm:text-left">
+          <span className="w-2 h-2 rounded-xs bg-blue-600 inline-block shrink-0"></span>
           <span className="font-semibold text-neutral-800 dark:text-neutral-200">
             Isaac Adebayo
           </span>

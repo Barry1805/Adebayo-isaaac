@@ -19,21 +19,21 @@ interface ExpertiseProps {
 
 export const Expertise: React.FC<ExpertiseProps> = ({ lang }) => {
   const isEn = lang === 'en';
-  const [expandedStartingPoint, setExpandedStartingPoint] = useState<string | null>('workflows');
+  const [expandedStartingPoint, setExpandedStartingPoint] = useState<string | null>('jsm-portals');
 
   const pillarIcons = [
     <Headphones className="w-5 h-5 text-blue-500" key="01" />,
-    <ShieldCheck className="w-5 h-5 text-indigo-500" key="02" />,
+    <Code2 className="w-5 h-5 text-emerald-500" key="02" />,
     <Layers className="w-5 h-5 text-amber-500" key="03" />,
-    <Code2 className="w-5 h-5 text-emerald-500" key="04" />,
+    <ShieldCheck className="w-5 h-5 text-indigo-500" key="04" />,
   ];
 
   return (
-    <section id="expertise" className="py-16 md:py-24 border-b border-neutral-200 dark:border-neutral-800 bg-neutral-50/40 dark:bg-[#121214]">
+    <section id="expertise" className="py-16 md:py-24 border-b border-neutral-200/80 dark:border-neutral-800/80 bg-white/55 dark:bg-[#101218]/55">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Section Header */}
-        <div className="max-w-3xl mb-16">
+        <div className="max-w-3xl mb-12 md:mb-16">
           <div className="text-xs font-mono uppercase tracking-wider text-blue-600 dark:text-blue-400 mb-2">
             {isEn ? 'CORE EXPERTISE' : 'ЕКСПЕРТИЗА'}
           </div>
@@ -52,9 +52,9 @@ export const Expertise: React.FC<ExpertiseProps> = ({ lang }) => {
           {CAPABILITY_PILLARS.map((pillar, idx) => (
             <div
               key={pillar.number}
-              className="p-6 sm:p-8 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#161619] hover:border-neutral-300 dark:hover:border-neutral-700 transition-colors"
+              className="flex flex-col h-full p-6 sm:p-8 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-white/92 dark:bg-[#15171e]/90 hover:border-neutral-300 dark:hover:border-neutral-700 transition-colors"
             >
-              <div className="flex items-center justify-between mb-4 pb-3 border-b border-neutral-100 dark:border-neutral-800">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-neutral-100 dark:border-neutral-800">
                 <div className="flex items-center gap-3">
                   <div className="p-2 rounded bg-neutral-50 dark:bg-neutral-800/80 border border-neutral-200 dark:border-neutral-700">
                     {pillarIcons[idx]}
@@ -68,11 +68,11 @@ export const Expertise: React.FC<ExpertiseProps> = ({ lang }) => {
                 {pillar.title[lang]}
               </h3>
 
-              <p className="text-sm text-neutral-600 dark:text-neutral-400 mb-6 leading-relaxed">
+              <p className="text-sm text-neutral-600 dark:text-neutral-400 mb-6 leading-relaxed flex-1">
                 {pillar.description[lang]}
               </p>
 
-              <div className="space-y-2.5 pt-2 border-t border-neutral-100 dark:border-neutral-800/80">
+              <div className="space-y-2.5 pt-4 border-t border-neutral-100 dark:border-neutral-800/80 mt-auto">
                 {pillar.items[lang].map((item, i) => (
                   <div key={i} className="flex items-start gap-2.5 text-xs sm:text-sm text-neutral-700 dark:text-neutral-300">
                     <CheckCircle2 className="w-4 h-4 text-blue-500 shrink-0 mt-0.5" />

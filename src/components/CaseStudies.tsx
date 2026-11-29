@@ -15,10 +15,9 @@ export const CaseStudies: React.FC<CaseStudiesProps> = ({ lang, onOpenContact })
 
   const filters = [
     { id: 'all', label: isEn ? 'All Engagements' : 'Всі кейси' },
-    { id: 'security', label: isEn ? 'Security & Compliance' : 'Безпека та аудит' },
-    { id: 'itsm', label: isEn ? 'ITSM Operations' : 'ITSM та підтримка' },
-    { id: 'multiclient', label: isEn ? 'Multi-Client Architecture' : 'Мультитенентність' },
-    { id: 'migration', label: isEn ? 'Migration & Governance' : 'Міграція та стандарти' },
+    { id: 'migration', label: isEn ? 'Delivery & Migrations' : 'Розробка та міграції' },
+    { id: 'itsm', label: isEn ? 'ITSM & Incident Ops' : 'ITSM та інциденти' },
+    { id: 'security', label: isEn ? 'Governance & Licensing' : 'Безпека та ліцензії' },
   ];
 
   const filteredCases = activeFilter === 'all'
@@ -26,33 +25,33 @@ export const CaseStudies: React.FC<CaseStudiesProps> = ({ lang, onOpenContact })
     : CASE_STUDIES.filter(cs => cs.category === activeFilter);
 
   return (
-    <section id="work" className="py-16 md:py-24 border-b border-neutral-200 dark:border-neutral-800 bg-neutral-50/40 dark:bg-[#121214]">
+    <section id="work" className="py-16 md:py-24 border-b border-neutral-200/80 dark:border-neutral-800/80 bg-transparent">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Section Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
-          <div>
-            <div className="text-xs font-mono uppercase tracking-wider text-blue-600 dark:text-blue-400 mb-2">
-              {isEn ? 'SELECTED WORK' : 'ОБРАНІ КЕЙСИ'}
-            </div>
-            <h2 className="text-2xl sm:text-3xl md:text-4xl font-semibold text-neutral-900 dark:text-neutral-100 tracking-tight">
-              {isEn ? 'Complex systems, made operable.' : 'Складні системи, зроблені керованими.'}
-            </h2>
-            <p className="text-sm sm:text-base text-neutral-600 dark:text-neutral-400 mt-2 max-w-2xl">
-              {isEn
-                ? 'Anonymized engagements across regulated, service, and multi-team environments.'
-                : 'Анонімізовані проєкти у регульованих індустріях, сервісних організаціях та масштабованих середовищах.'}
-            </p>
+        <div className="max-w-3xl mb-8">
+          <div className="text-xs font-mono uppercase tracking-wider text-blue-600 dark:text-blue-400 mb-2">
+            {isEn ? 'SELECTED WORK & EXPERIENCE' : 'ОБРАНІ КЕЙСИ ТА ДОСВІД'}
           </div>
+          <h2 className="text-2xl sm:text-3xl md:text-4xl font-semibold text-neutral-900 dark:text-neutral-100 tracking-tight">
+            {isEn ? 'Complex systems, made operable.' : 'Складні системи, зроблені керованими.'}
+          </h2>
+          <p className="text-sm sm:text-base text-neutral-600 dark:text-neutral-400 mt-2">
+            {isEn
+              ? 'Anonymized engagements across regulated, service, and multi-team environments.'
+              : 'Анонімізовані проєкти у регульованих індустріях, сервісних організаціях та масштабованих середовищах.'}
+          </p>
+        </div>
 
-          {/* Clean Segmented Filter Bar (Interactive Buttons Allowed under §1.A) */}
-          <div className="flex flex-wrap items-center gap-1.5 p-1 bg-neutral-100 dark:bg-neutral-800/90 rounded-lg border border-neutral-200 dark:border-neutral-700">
+        {/* Clean Single-Row Segmented Filter Bar on Desktop */}
+        <div className="mb-10">
+          <div className="inline-flex flex-wrap items-center gap-1.5 p-1 bg-neutral-100 dark:bg-neutral-800/90 rounded-lg border border-neutral-200 dark:border-neutral-700">
             {filters.map((filter) => (
               <button
                 key={filter.id}
                 onClick={() => setActiveFilter(filter.id)}
                 type="button"
-                className={`px-3 py-1.5 text-xs font-medium rounded transition-colors whitespace-nowrap shrink-0 ${
+                className={`px-3 py-1.5 text-xs font-medium rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   activeFilter === filter.id
                     ? 'bg-white dark:bg-neutral-700 text-neutral-900 dark:text-white shadow-xs'
                     : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
@@ -66,10 +65,17 @@ export const CaseStudies: React.FC<CaseStudiesProps> = ({ lang, onOpenContact })
 
         {/* Case Studies Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {filteredCases.map((caseItem) => (
+          {filteredCases.map((caseItem, index) => {
+            const isOddTrailing =
+              filteredCases.length > 1 &&
+              filteredCases.length % 2 === 1 &&
+              index === filteredCases.length - 1;
+            return (
             <article
               key={caseItem.id}
-              className="group p-6 sm:p-8 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#161619] hover:border-neutral-300 dark:hover:border-neutral-700 transition-all flex flex-col justify-between"
+              className={`group h-full p-6 sm:p-8 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#161619] hover:border-neutral-300 dark:hover:border-neutral-700 transition-all flex flex-col justify-between ${
+                isOddTrailing ? 'md:col-span-2' : ''
+              }`}
             >
               <div>
                 {/* Header: Editorial numbering + Unboxed sector metadata */}
@@ -128,7 +134,7 @@ export const CaseStudies: React.FC<CaseStudiesProps> = ({ lang, onOpenContact })
               </div>
 
               {/* Bottom Actions & Tool metadata */}
-              <div className="pt-4 border-t border-neutral-100 dark:border-neutral-800/80 flex items-center justify-between gap-4">
+              <div className="pt-4 border-t border-neutral-100 dark:border-neutral-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-neutral-500 font-mono">
                   {caseItem.tools.slice(0, 3).map((tool, idx) => (
                     <span key={idx}>
@@ -140,22 +146,23 @@ export const CaseStudies: React.FC<CaseStudiesProps> = ({ lang, onOpenContact })
                 <button
                   onClick={() => setSelectedCase(caseItem)}
                   type="button"
-                  className="inline-flex items-center gap-1 text-xs font-medium text-neutral-700 dark:text-neutral-300 hover:text-blue-600 dark:hover:text-blue-400 transition-colors whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-neutral-700 dark:text-neutral-300 hover:text-blue-600 dark:hover:text-blue-400 transition-colors whitespace-nowrap shrink-0 self-start sm:self-auto"
                 >
                   <span>{isEn ? 'Technical Details' : 'Деталі архітектури'}</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
             </article>
-          ))}
+            );
+          })}
         </div>
 
       </div>
 
       {/* Deep-Dive Technical Modal */}
       {selectedCase && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="w-full max-w-2xl bg-white dark:bg-[#18181b] border border-neutral-300 dark:border-neutral-700 rounded-lg p-6 sm:p-8 shadow-2xl max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/75">
+          <div className="w-full max-w-2xl bg-white dark:bg-[#18181b] border border-neutral-300 dark:border-neutral-700 rounded-lg p-5 sm:p-8 shadow-2xl max-h-[90vh] overflow-y-auto">
             
             {/* Modal Header */}
             <div className="flex items-start justify-between gap-4 mb-6 pb-4 border-b border-neutral-200 dark:border-neutral-800">

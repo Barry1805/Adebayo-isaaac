@@ -85,11 +85,11 @@ export const Contact: React.FC<ContactProps> = ({
   };
 
   return (
-    <section id="contact" className="py-16 md:py-24 bg-neutral-50/40 dark:bg-[#121214]">
+    <section id="contact" className="py-16 md:py-24 bg-transparent">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Section Header */}
-        <div className="max-w-3xl mb-14">
+        <div className="max-w-3xl mb-10 md:mb-14">
           <div className="text-xs font-mono uppercase tracking-wider text-blue-600 dark:text-blue-400 mb-2">
             {isEn ? 'DIRECT CONTACT' : 'ЗВ’ЯЗОК'}
           </div>
@@ -107,7 +107,7 @@ export const Contact: React.FC<ContactProps> = ({
           
           {/* Left Column: Direct Links & Response Commitment */}
           <div className="lg:col-span-5 space-y-6">
-            <div className="p-6 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#161619] space-y-4">
+            <div className="p-6 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-white/92 dark:bg-[#15171e]/92 space-y-4">
               <div className="text-xs font-mono uppercase text-neutral-400">
                 {isEn ? 'Direct Channels & Professional Networks' : 'Професійні контакти та мережі'}
               </div>
@@ -160,7 +160,7 @@ export const Contact: React.FC<ContactProps> = ({
               </div>
             </div>
 
-            <div className="p-5 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#161619] space-y-2">
+            <div className="p-5 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-white/92 dark:bg-[#15171e]/92 space-y-2">
               <div className="text-xs font-mono text-neutral-400 uppercase">
                 {isEn ? 'Engagement Standards' : 'Принципи взаємодії'}
               </div>
@@ -177,14 +177,13 @@ export const Contact: React.FC<ContactProps> = ({
             
             {/* Preferred Booking CTA Banner */}
             {onOpenBooking && (
-              <div className="p-6 rounded-lg border border-blue-200 dark:border-blue-900/60 bg-blue-50/60 dark:bg-blue-950/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
+              <div className="p-6 rounded-lg border border-blue-200 dark:border-blue-900/60 bg-blue-50/90 dark:bg-blue-950/60 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-blue-700 dark:text-blue-400">
                     <Calendar className="w-4 h-4" />
                     <span>{isEn ? 'Fastest Response' : 'Найшвидший спосіб'}</span>
                     <span>·</span>
-                    <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-semibold">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
                       {isEn ? 'Slots Available This Week' : 'Є вільні слоти цього тижня'}
                     </span>
                   </div>
@@ -201,7 +200,7 @@ export const Contact: React.FC<ContactProps> = ({
                 <button
                   onClick={onOpenBooking}
                   type="button"
-                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-500 rounded transition-colors whitespace-nowrap shrink-0 shadow-xs cursor-pointer"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-500 rounded transition-colors whitespace-nowrap shrink-0 shadow-xs cursor-pointer"
                 >
                   <Calendar className="w-3.5 h-3.5" />
                   <span>{isEn ? 'Open Calendar' : 'Відкрити календар'}</span>
@@ -210,8 +209,8 @@ export const Contact: React.FC<ContactProps> = ({
               </div>
             )}
 
-            <div className="p-6 sm:p-8 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#161619] shadow-xs">
-              <div className="flex items-center justify-between pb-4 mb-4 border-b border-neutral-100 dark:border-neutral-800">
+            <div className="p-5 sm:p-8 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-white/92 dark:bg-[#15171e]/92 shadow-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-4 mb-4 border-b border-neutral-100 dark:border-neutral-800">
                 <span className="text-xs font-mono text-neutral-400 uppercase">
                   {isEn ? 'Or Send Architecture Brief' : 'Або надішліть письмовий бриф'}
                 </span>

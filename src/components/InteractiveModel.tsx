@@ -15,6 +15,7 @@ import {
   ZoomIn
 } from 'lucide-react';
 import { Language } from '../types/index.ts';
+import blueprintImg from '../assets/images/system_architecture_blueprint_1794265607720.jpg';
 
 interface InteractiveModelProps {
   lang: Language;
@@ -200,11 +201,11 @@ export const InteractiveModel: React.FC<InteractiveModelProps> = ({ lang }) => {
   };
 
   return (
-    <section className="py-16 md:py-24 border-b border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#121214]">
+    <section id="model" className="py-16 md:py-24 border-b border-neutral-200/80 dark:border-neutral-800/80 bg-white/55 dark:bg-[#101218]/55">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Section Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10 md:mb-12">
           <div>
             <div className="text-xs font-mono uppercase tracking-wider text-blue-600 dark:text-blue-400 mb-2">
               {isEn ? 'INTERACTIVE OPERATING MODEL' : 'ІНТЕРАКТИВНА МОДЕЛЬ'}
@@ -220,11 +221,11 @@ export const InteractiveModel: React.FC<InteractiveModelProps> = ({ lang }) => {
           </div>
 
           {/* View Mode Toggle */}
-          <div className="flex items-center gap-1 p-1 bg-neutral-100 dark:bg-neutral-800 rounded-md shrink-0 border border-neutral-200 dark:border-neutral-700">
+          <div className="inline-flex self-start md:self-auto items-center gap-1 p-1 bg-neutral-100 dark:bg-neutral-800 rounded-md shrink-0 border border-neutral-200 dark:border-neutral-700">
             <button
               onClick={() => setViewMode('diagram')}
               type="button"
-              className={`px-3 py-1.5 text-xs font-medium rounded transition-colors ${
+              className={`px-3 py-1.5 text-xs font-medium rounded transition-colors cursor-pointer ${
                 viewMode === 'diagram'
                   ? 'bg-white dark:bg-neutral-700 text-neutral-900 dark:text-white shadow-xs'
                   : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
@@ -235,7 +236,7 @@ export const InteractiveModel: React.FC<InteractiveModelProps> = ({ lang }) => {
             <button
               onClick={() => setViewMode('blueprint')}
               type="button"
-              className={`px-3 py-1.5 text-xs font-medium rounded transition-colors flex items-center gap-1.5 ${
+              className={`px-3 py-1.5 text-xs font-medium rounded transition-colors flex items-center gap-1.5 cursor-pointer ${
                 viewMode === 'blueprint'
                   ? 'bg-white dark:bg-neutral-700 text-neutral-900 dark:text-white shadow-xs'
                   : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
@@ -248,7 +249,7 @@ export const InteractiveModel: React.FC<InteractiveModelProps> = ({ lang }) => {
         </div>
 
         {/* Scenario Selector Tabs */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mb-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 mb-8">
           {(Object.keys(scenarios) as ScenarioKey[]).map((key) => {
             const sc = scenarios[key];
             const isActive = activeScenario === key;
@@ -282,7 +283,7 @@ export const InteractiveModel: React.FC<InteractiveModelProps> = ({ lang }) => {
 
         {viewMode === 'diagram' ? (
           /* Interactive Flow Diagram */
-          <div className="border border-neutral-200 dark:border-neutral-800 rounded-lg bg-neutral-50/50 dark:bg-[#161619] p-6 lg:p-8">
+          <div className="border border-neutral-200 dark:border-neutral-800 rounded-lg bg-neutral-50/50 dark:bg-[#161619] p-4 sm:p-6 lg:p-8">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
               
               {/* Left Column: Work Enters */}
@@ -333,7 +334,7 @@ export const InteractiveModel: React.FC<InteractiveModelProps> = ({ lang }) => {
                 </div>
 
                 {/* 4 Interactive System Nodes Grid */}
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {(['jira', 'jsm', 'confluence', 'assets'] as SystemNodeKey[]).map((key) => {
                     const isPartOfActiveScenario = scenarios[activeScenario].systemPath.includes(key);
                     const isSelected = selectedNode === key;
@@ -343,7 +344,7 @@ export const InteractiveModel: React.FC<InteractiveModelProps> = ({ lang }) => {
                         key={key}
                         onClick={() => setSelectedNode(key)}
                         type="button"
-                        className={`text-left p-4 rounded border transition-all relative ${
+                        className={`text-left p-4 rounded border transition-all relative flex flex-col justify-between min-h-[112px] h-full ${
                           isSelected
                             ? 'border-blue-600 dark:border-blue-400 bg-white dark:bg-[#202025] shadow-md ring-1 ring-blue-500'
                             : isPartOfActiveScenario
@@ -387,7 +388,7 @@ export const InteractiveModel: React.FC<InteractiveModelProps> = ({ lang }) => {
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2 text-xs">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                     {nodeDetails[selectedNode].keyFeatures[lang].map((f, i) => (
                       <div key={i} className="flex items-start gap-1.5 text-neutral-700 dark:text-neutral-300">
                         <CheckCircle2 className="w-3.5 h-3.5 text-blue-500 shrink-0 mt-0.5" />
@@ -444,7 +445,7 @@ export const InteractiveModel: React.FC<InteractiveModelProps> = ({ lang }) => {
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between text-xs text-neutral-500 pt-1">
+                <div className="flex flex-wrap items-center justify-center sm:justify-between gap-2 text-xs text-neutral-500 pt-1">
                   <span>Standard workflows</span>
                   <span>·</span>
                   <span>Delivery visibility</span>
@@ -458,7 +459,7 @@ export const InteractiveModel: React.FC<InteractiveModelProps> = ({ lang }) => {
         ) : (
           /* Technical Blueprint View */
           <div className="border border-neutral-200 dark:border-neutral-800 rounded-lg overflow-hidden bg-neutral-950 text-neutral-100 p-4 sm:p-6 space-y-4">
-            <div className="flex items-center justify-between text-xs font-mono text-neutral-400 border-b border-neutral-800 pb-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-neutral-400 border-b border-neutral-800 pb-3">
               <span className="flex items-center gap-2">
                 <Share2 className="w-4 h-4 text-blue-400" />
                 <span>INTEGRATED ENTERPRISE ECOSYSTEM: ARCHITECTURE SCHEMATIC</span>
@@ -468,13 +469,12 @@ export const InteractiveModel: React.FC<InteractiveModelProps> = ({ lang }) => {
             
             <div className="relative rounded overflow-hidden border border-neutral-800 bg-neutral-900 group">
               <img
-                src="/src/assets/images/system_architecture_blueprint_1794265607720.jpg"
+                src={blueprintImg}
                 alt="Integrated Enterprise Ecosystem: Data Flow Diagram (Jira, Confluence, ESM, Assets)"
                 className="w-full h-auto object-cover max-h-[540px]"
-                referrerPolicy="no-referrer"
               />
-              <div className="absolute bottom-3 left-3 bg-neutral-950/90 backdrop-blur-sm border border-neutral-800 px-3 py-1.5 rounded text-xs font-mono text-neutral-300 flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+              <div className="absolute bottom-3 left-3 bg-neutral-950/92 border border-neutral-800 px-3 py-1.5 rounded text-xs font-mono text-neutral-300 flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
                 <span>REST API · Webhooks · Atlassian Guard · Assets CMDB Integration</span>
               </div>
             </div>

@@ -18,11 +18,11 @@ export const Credentials: React.FC<CredentialsProps> = ({ lang }) => {
   };
 
   return (
-    <section id="credentials" className="py-16 md:py-24 border-b border-neutral-200 dark:border-neutral-800 bg-neutral-50/40 dark:bg-[#121214]">
+    <section id="credentials" className="py-16 md:py-24 border-b border-neutral-200/80 dark:border-neutral-800/80 bg-white/55 dark:bg-[#101218]/55">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Section Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10 md:mb-12">
           <div>
             <div className="text-xs font-mono uppercase tracking-wider text-blue-600 dark:text-blue-400 mb-2">
               {isEn ? 'CREDENTIALS OVERVIEW' : 'ОГЛЯД СЕРТИФІКАЦІЇ'}
@@ -41,7 +41,7 @@ export const Credentials: React.FC<CredentialsProps> = ({ lang }) => {
             href="https://www.linkedin.com/in/isaac-adebayo-66304223a"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 px-4 py-2 text-xs font-mono text-neutral-700 dark:text-neutral-300 hover:text-blue-600 dark:hover:text-blue-400 border border-neutral-300 dark:border-neutral-700 rounded bg-white dark:bg-[#161619] transition-colors whitespace-nowrap shrink-0 shadow-xs"
+            className="w-fit inline-flex items-center gap-2 px-4 py-2 text-xs font-mono text-neutral-700 dark:text-neutral-300 hover:text-blue-600 dark:hover:text-blue-400 border border-neutral-300 dark:border-neutral-700 rounded bg-white/92 dark:bg-[#15171e]/92 transition-colors whitespace-nowrap shrink-0 shadow-xs"
           >
             <span>{isEn ? 'Verify credentials on LinkedIn' : 'Переглянути сертифікати в LinkedIn'}</span>
             <ExternalLink className="w-3.5 h-3.5" />
@@ -49,14 +49,14 @@ export const Credentials: React.FC<CredentialsProps> = ({ lang }) => {
         </div>
 
         {/* Certifications List */}
-        <div className="border border-neutral-200 dark:border-neutral-800 rounded-lg bg-white dark:bg-[#161619] overflow-hidden divide-y divide-neutral-200 dark:divide-neutral-800">
+        <div className="border border-neutral-200 dark:border-neutral-800 rounded-lg bg-white/92 dark:bg-[#15171e]/92 overflow-hidden divide-y divide-neutral-200 dark:divide-neutral-800">
           {CERTIFICATIONS.map((cert) => (
             <div
               key={cert.id}
               className="p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-neutral-50/60 dark:hover:bg-[#1a1a1e] transition-colors"
             >
-              <div className="flex items-start sm:items-center gap-4">
-                <span className="font-mono text-xs text-neutral-400 w-6 shrink-0">
+              <div className="flex items-start sm:items-center gap-3 sm:gap-4">
+                <span className="font-mono text-xs text-neutral-400 w-5 sm:w-6 shrink-0 pt-0.5 sm:pt-0">
                   {cert.number}
                 </span>
 
@@ -95,7 +95,7 @@ export const Credentials: React.FC<CredentialsProps> = ({ lang }) => {
               </div>
 
               {/* Verify affordance */}
-              <div className="flex items-center gap-3 shrink-0 pl-10 md:pl-0">
+              <div className="flex items-center gap-3 shrink-0 pl-8 sm:pl-10 md:pl-0">
                 {cert.verifyUrl ? (
                   <a
                     href={cert.verifyUrl}
@@ -107,9 +107,9 @@ export const Credentials: React.FC<CredentialsProps> = ({ lang }) => {
                     <ArrowUpRight className="w-3.5 h-3.5" />
                   </a>
                 ) : (
-                  <span className="inline-flex items-center gap-1 px-3 py-1 text-xs text-emerald-600 dark:text-emerald-400 font-mono">
-                    <Check className="w-3.5 h-3.5" />
-                    <span>{isEn ? 'Certified' : 'Підтверджено'}</span>
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 text-xs text-emerald-600 dark:text-emerald-400 font-mono whitespace-nowrap">
+                    <Check className="w-3.5 h-3.5 shrink-0" />
+                    <span>{isEn ? 'Certificate on file' : 'Сертифікат у наявності'}</span>
                   </span>
                 )}
               </div>

@@ -165,20 +165,20 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-xs animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-black/75">
       <div 
-        className="w-full max-w-3xl bg-white dark:bg-[#161619] border border-neutral-300 dark:border-neutral-700 rounded-xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col"
+        className="w-full max-w-3xl bg-white dark:bg-[#161619] border border-neutral-300 dark:border-neutral-700 rounded-xl shadow-2xl overflow-hidden max-h-[94vh] flex flex-col"
         role="dialog"
         aria-modal="true"
       >
         {/* Modal Top Bar */}
-        <div className="px-6 py-4 border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between shrink-0 bg-neutral-50/50 dark:bg-[#1a1a1e]">
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-900/40">
+        <div className="px-4 sm:px-6 py-4 border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between gap-3 shrink-0 bg-neutral-50/50 dark:bg-[#1a1a1e]">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="p-2 rounded bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-900/40 shrink-0">
               <CalendarCheck className="w-5 h-5" />
             </div>
-            <div>
-              <h3 className="text-sm sm:text-base font-semibold text-neutral-900 dark:text-neutral-100 flex items-center gap-2">
+            <div className="min-w-0">
+              <h3 className="text-sm sm:text-base font-semibold text-neutral-900 dark:text-neutral-100 flex flex-wrap items-center gap-2">
                 <span>{isEn ? 'Book a Discovery Call' : 'Забронювати консультацію'}</span>
                 <span className="text-[11px] font-mono text-emerald-600 dark:text-emerald-400 font-normal px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/40">
                   {isEn ? '30 Min · Video' : '30 хв · Відео'}
@@ -192,7 +192,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 
           <button
             onClick={onClose}
-            className="p-1.5 text-neutral-400 hover:text-neutral-900 dark:hover:text-white rounded transition-colors"
+            className="p-1.5 text-neutral-400 hover:text-neutral-900 dark:hover:text-white rounded transition-colors shrink-0"
             aria-label="Close booking modal"
           >
             <X className="w-5 h-5" />
@@ -200,7 +200,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
         </div>
 
         {/* Modal Body */}
-        <div className="p-6 overflow-y-auto flex-1">
+        <div className="p-4 sm:p-6 overflow-y-auto flex-1">
           {step === 1 && (
             <div className="space-y-6">
               {/* Call Overview Strip */}
@@ -330,14 +330,14 @@ export const BookingModal: React.FC<BookingModalProps> = ({
               </div>
 
               {/* Step 1 Actions */}
-              <div className="flex items-center justify-between pt-4 border-t border-neutral-200 dark:border-neutral-800">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-4 border-t border-neutral-200 dark:border-neutral-800">
                 <div className="text-xs text-neutral-500">
                   {selectedDate.toLocaleDateString(isEn ? 'en-US' : 'uk-UA', { month: 'long', day: 'numeric', year: 'numeric' })} at {selectedTime} ({timezone})
                 </div>
                 <button
                   onClick={() => setStep(2)}
                   type="button"
-                  className="px-5 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded transition-colors shadow-xs"
+                  className="w-full sm:w-auto px-5 py-2.5 sm:py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded transition-colors shadow-xs text-center cursor-pointer"
                 >
                   {isEn ? 'Continue to Call Agenda →' : 'Перейти до деталей дзвінка →'}
                 </button>
@@ -361,9 +361,9 @@ export const BookingModal: React.FC<BookingModalProps> = ({
               </div>
 
               {/* Slot Summary Pill */}
-              <div className="p-3 rounded bg-blue-50/60 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-900/40 text-xs text-neutral-800 dark:text-neutral-200 flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <CalendarIcon className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+              <div className="p-3 rounded bg-blue-50/60 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-900/40 text-xs text-neutral-800 dark:text-neutral-200 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <CalendarIcon className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
                   <span className="font-semibold">
                     {selectedDate.toLocaleDateString(isEn ? 'en-US' : 'uk-UA', { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' })}
                   </span>
@@ -473,17 +473,17 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                 />
               </div>
 
-              <div className="flex items-center justify-between pt-4 border-t border-neutral-200 dark:border-neutral-800">
+              <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3 pt-4 border-t border-neutral-200 dark:border-neutral-800">
                 <button
                   type="button"
                   onClick={() => setStep(1)}
-                  className="text-xs text-neutral-500 hover:text-neutral-900 dark:hover:text-white"
+                  className="w-full sm:w-auto py-2 text-xs text-neutral-500 hover:text-neutral-900 dark:hover:text-white text-center"
                 >
                   {isEn ? 'Back to calendar' : 'Назад до календаря'}
                 </button>
                 <button
                   type="submit"
-                  className="px-6 py-2.5 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded transition-colors shadow-sm"
+                  className="w-full sm:w-auto px-6 py-2.5 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded transition-colors shadow-sm cursor-pointer"
                 >
                   {isEn ? 'Confirm & Book Discovery Call' : 'Підтвердити бронювання дзвінка'}
                 </button>
@@ -512,22 +512,22 @@ export const BookingModal: React.FC<BookingModalProps> = ({
               </div>
 
               {/* Call Summary Card */}
-              <div className="max-w-md mx-auto p-4 rounded-lg bg-neutral-50 dark:bg-neutral-900/60 border border-neutral-200 dark:border-neutral-800 text-left space-y-2 text-xs">
-                <div className="flex items-center justify-between border-b border-neutral-200 dark:border-neutral-800 pb-2">
+              <div className="max-w-md mx-auto p-4 rounded-lg bg-neutral-50 dark:bg-neutral-900/60 border border-neutral-200 dark:border-neutral-800 text-left space-y-2.5 text-xs">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-0.5 sm:gap-4 border-b border-neutral-200 dark:border-neutral-800 pb-2">
                   <span className="text-neutral-500 uppercase font-mono">Reference:</span>
                   <span className="font-mono font-semibold text-neutral-800 dark:text-neutral-200">{bookingRef}</span>
                 </div>
-                <div className="flex items-center justify-between">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-0.5 sm:gap-4">
                   <span className="text-neutral-500">Date & Time:</span>
                   <span className="font-medium text-neutral-800 dark:text-neutral-200">
                     {selectedDate.toLocaleDateString(isEn ? 'en-US' : 'uk-UA', { month: 'short', day: 'numeric', year: 'numeric' })} at {selectedTime} ({timezone})
                   </span>
                 </div>
-                <div className="flex items-center justify-between">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-0.5 sm:gap-4">
                   <span className="text-neutral-500">Topic:</span>
                   <span className="font-medium text-neutral-800 dark:text-neutral-200">{callTopic}</span>
                 </div>
-                <div className="flex items-center justify-between">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-0.5 sm:gap-4">
                   <span className="text-neutral-500">Platform:</span>
                   <span className="font-medium text-neutral-800 dark:text-neutral-200">{environment}</span>
                 </div>

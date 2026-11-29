@@ -5,6 +5,147 @@ export const CASE_STUDIES: CaseStudy[] = [
     id: 'case-01',
     number: '01',
     sector: {
+      en: 'Software Delivery · Jira DC & Cloud',
+      uk: 'Інженерна розробка · Jira DC та Cloud',
+    },
+    category: 'migration',
+    title: {
+      en: 'Cross-functional delivery pipeline and workflow unification (Jira DC to Cloud, and on each)',
+      uk: 'Уніфікація міжкомандного пайплайну розробки та процесів (Jira DC і Cloud)',
+    },
+    context: {
+      en: 'Distributed product, platform, and operations squads across Finance and Transportation operated divergent Jira Data Center and Cloud workflows with conflicting status definitions and manual release tracking.',
+      uk: 'Розподілені продуктові та інженерні команди працювали в розрізнених процесах Jira Data Center і Cloud із неузгодженими статусами та ручним контролем релізів.',
+    },
+    intervention: {
+      en: 'Standardized core delivery lifecycles across both Jira Data Center and Jira Cloud, unified issue type and field schemes during migration, and linked Git commits, PRs, and CI/CD gates directly to Jira epics.',
+      uk: 'Стандартизовано життєві цикли задач у Jira Data Center та Cloud, уніфіковано схеми полів під час міграції й інтегровано Git та CI/CD безпосередньо з епіками Jira.',
+    },
+    outcome: {
+      en: 'End-to-end portfolio visibility across hybrid and Cloud teams, cutting release coordination overhead by 60% without disrupting active sprints.',
+      uk: 'Наскрізна прозорість портфоліо та скорочення витрат часу на координацію релізів на 60% без зупинки поточних спринтів.',
+    },
+    metric: {
+      value: '-60%',
+      label: {
+        en: 'Manual release coordination overhead across squads',
+        uk: 'Час на ручну координацію релізів між командами',
+      },
+    },
+    technicalHighlights: {
+      en: [
+        'Harmonized 35+ divergent team workflows across DC and Cloud into 5 clean enterprise delivery lifecycles',
+        'Configured Advanced Roadmaps / Plans hierarchy giving leadership reliable cross-squad capacity forecasting',
+        'Integrated GitHub/GitLab webhooks for automated branch, PR, and deployment status transitions',
+        'Authored admin governance runbooks so internal Jira leads can onboard new squads consistently'
+      ],
+      uk: [
+        'Уніфіковано понад 35 розрізнених процесів у DC та Cloud до 5 чітких стандартних життєвих циклів',
+        'Налаштовано ієрархію в Advanced Roadmaps / Plans для точного прогнозування ресурсів',
+        'Інтегровано вебхуки GitHub/GitLab для автопереходів задач за подіями коду',
+        'Передано регламенти адміністрування для самостійного підключення нових команд'
+      ]
+    },
+    tools: ['Jira Software Cloud & DC', 'Advanced Roadmaps', 'Automation for Jira', 'GitHub / GitLab', 'Confluence']
+  },
+  {
+    id: 'case-02',
+    number: '02',
+    sector: {
+      en: 'Enterprise Migration · Consolidation',
+      uk: 'Корпоративна міграція · Консолідація',
+    },
+    category: 'migration',
+    title: {
+      en: 'Jira Enterprise migration and consolidation (Data Center to Atlassian Cloud and each)',
+      uk: 'Корпоративна міграція та консолідація Jira (Data Center у Atlassian Cloud)',
+    },
+    context: {
+      en: 'Multiple business units running fragmented legacy Jira Data Center and standalone Cloud sites faced rising infrastructure overhead, duplicated custom fields, and inconsistent compliance reporting.',
+      uk: 'Кілька бізнес-підрозділів працювали на окремих інстансах Jira Data Center та Cloud із дублюванням кастомних полів і високими витратами на підтримку.',
+    },
+    intervention: {
+      en: 'Executed full pre-migration schema rationalization, pruned 200+ redundant custom fields, consolidated multi-instance projects into a unified Atlassian Cloud Enterprise topology, and validated every step on staging replicas.',
+      uk: 'Проведено аудит і очищення схем, скорочено понад 200 зайвих полів, консолідовано інстанси в єдину архітектуру Atlassian Cloud Enterprise із перевіркою на тестових репліках.',
+    },
+    outcome: {
+      en: 'Zero data loss migration and consolidation of 180,000+ historical issues across business units with zero weekday production disruption.',
+      uk: 'Консолідація та міграція понад 180 000 задач без втрати даних і без зупинки робочих процесів у будні дні.',
+    },
+    metric: {
+      value: '180k+',
+      label: {
+        en: 'Issues consolidated and migrated with zero data loss',
+        uk: 'Задач консолідовано та перенесено без жодних втрат',
+      },
+    },
+    technicalHighlights: {
+      en: [
+        'Executed JCMA dry-run migrations on isolated staging replicas prior to production cutover windows',
+        'Consolidated overlapping permission, notification, and field configuration schemes across merged sites',
+        'Evaluated Marketplace app parity and replaced legacy Server add-ons with native Cloud Automation & Forge',
+        'Delivered Architecture Decision Records (ADRs) and post-migration admin handover sessions'
+      ],
+      uk: [
+        'Виконано тестові прогони JCMA на ізольованих репліках перед фінальним переключенням',
+        'Об’єднано дублюючі схеми прав доступу, сповіщень і конфігурацій полів',
+        'Замінено застарілі серверні плагіни на нативну автоматизацію Cloud та Forge',
+        'Підготовлено ADR-документацію та проведено навчання внутрішніх адміністраторів'
+      ]
+    },
+    tools: ['Atlassian Cloud Enterprise', 'Jira Data Center', 'JCMA', 'Forge', 'Confluence']
+  },
+  {
+    id: 'case-03',
+    number: '03',
+    sector: {
+      en: 'ITSM · Incident Management',
+      uk: 'ITSM · Управління інцидентами',
+    },
+    category: 'itsm',
+    title: {
+      en: 'Incident Management migration and implementation',
+      uk: 'Міграція та впровадження системи управління інцидентами',
+    },
+    context: {
+      en: 'A regulated service organization across Social Services and enterprise IT relied on disconnected ticketing tools and manual email/chat escalations, leaving P1/P2 incidents without clear ownership or post-incident records.',
+      uk: 'Регульована організація використовувала розрізнені інструменти й ручну ескалацію через пошту та чати, через що критичні інциденти втрачали відповідальних і аудит-слід.',
+    },
+    intervention: {
+      en: 'Migrated legacy incident workflows into Jira Service Management with structured severity classification, automated on-call paging, calendar-aware SLAs, Assets dependency mapping, and automated Confluence post-mortems.',
+      uk: 'Перенесено процеси інцидентів у Jira Service Management із класифікацією критичності, автовикликом чергових, точними SLA, зв’язкою з Assets та автостворенням ретроспектив у Confluence.',
+    },
+    outcome: {
+      en: '40% faster Mean Time to Resolution (MTTR) with full audit traceability from initial alert through root-cause sign-off.',
+      uk: 'Прискорення вирішення інцидентів (MTTR) на 40% із повною простежуваністю від первинного алерту до фіксації першопричини.',
+    },
+    metric: {
+      value: '-40%',
+      label: {
+        en: 'Reduction in Mean Time to Resolution (MTTR)',
+        uk: 'Скорочення середнього часу вирішення інцидентів',
+      },
+    },
+    technicalHighlights: {
+      en: [
+        'Migrated historical incident records and SLA audit logs cleanly into JSM without breaking reporting continuity',
+        'Connected monitoring webhooks to trigger automated P1 incident creation, Slack/Teams war-rooms, and on-call alerts',
+        'Linked impacted services and infrastructure objects in Assets (CMDB) directly to active incident views',
+        'Automated post-incident review templates in Confluence upon major incident closure'
+      ],
+      uk: [
+        'Безпечно перенесено історію інцидентів та журнали SLA у Jira Service Management',
+        'Підключено вебхуки моніторингу для автостворення P1-інцидентів і сповіщення чергових',
+        'Прив’язано сервіси та інфраструктурні об’єкти з Assets (CMDB) до карток інцидентів',
+        'Автоматизовано формування звітів Post-Incident Review у Confluence після закриття інциденту'
+      ]
+    },
+    tools: ['Jira Service Management', 'Opsgenie / On-Call', 'Assets (CMDB)', 'Automation for Jira', 'Confluence']
+  },
+  {
+    id: 'case-04',
+    number: '04',
+    sector: {
       en: 'Enterprise Support · ITSM & ESM',
       uk: 'Корпоративна підтримка · ITSM та ESM',
     },
@@ -14,16 +155,16 @@ export const CASE_STUDIES: CaseStudy[] = [
       uk: 'Оптимізація багаторівневої підтримки в Jira Service Management',
     },
     context: {
-      en: 'A growing enterprise needed a unified service desk across IT, DevOps, and Facilities with automated escalation, strict SLAs, and minimal response delays.',
-      uk: 'Зростаюча компанія потребувала єдиного сервіс-деску для IT, DevOps та адміністративних служб із автоматичною ескалацією та точними SLA.',
+      en: 'A growing enterprise needed a unified service portal across IT, Operations, and Finance with clean intake routing, strict SLA accountability, and zero tickets languishing in generic queues.',
+      uk: 'Зростаюча компанія потребувала єдиного порталу обслуговування для IT, операцій і фінансів із чіткою маршрутизацією, SLA та прозорими чергами L1–L3.',
     },
     intervention: {
-      en: 'Engineered unified intake request types, calendar-aware SLA metrics, automated ticket assignment by technician specialization, and incident on-call escalation in JSM.',
-      uk: 'Спроєктовано єдині типи запитів, таймери SLA за робочими графіками, автопризначення інженерів за спеціалізацією та ескалацію інцидентів.',
+      en: 'Redesigned unified JSM request catalogs and dynamic forms, built Tier 1–3 queue hierarchies, configured business-calendar SLA metrics, and automated specialist assignment backed by Confluence knowledge articles.',
+      uk: 'Оновлено каталог запитів і динамічні форми JSM, налаштовано багаторівневі черги L1–L3, таймери SLA за робочим графіком і автопризначення спеціалістів із базою знань Confluence.',
     },
     outcome: {
-      en: 'Over 45% reduction in first-response times, eliminating ticket bottlenecks and lost customer requests.',
-      uk: 'Скорочення часу першої реакції на понад 45%, ліквідація "забутих" тікетів та прозорість для менеджменту.',
+      en: 'Over 45% reduction in first-response times, eliminating manual triage bottlenecks and surfacing clean service analytics for leadership.',
+      uk: 'Скорочення часу першої реакції на понад 45%, усунення вузьких місць під час сортування та надійна звітність для керівництва.',
     },
     metric: {
       value: '-45%',
@@ -34,213 +175,104 @@ export const CASE_STUDIES: CaseStudy[] = [
     },
     technicalHighlights: {
       en: [
-        'Streamlined 8 fragmented intake portals into a unified, searchable customer service catalog',
-        'Implemented smart triage automation rules routing tickets based on impact and urgency matrix',
-        'Configured Assets (Insight CMDB) object schemas linking users to their assigned workstations and cloud accounts',
-        'Automated post-incident report generation into Confluence spaces for root-cause retrospectives'
+        'Streamlined 8 fragmented intake channels into a unified, self-service JSM portal with dynamic Forms',
+        'Implemented smart triage automation rules routing tickets based on service category, impact, and urgency',
+        'Configured Assets object schemas linking employees to assigned hardware, software entitlements, and approvals',
+        'Deflected repetitive Tier 1 requests with surfaced Confluence knowledge base articles inside the portal'
       ],
       uk: [
-        'Об’єднано 8 розрізнених порталів у зручний каталог послуг для співробітників',
-        'Впроваджено правила автоматизації для маршрутизації задач за матрицею терміновості',
-        'Налаштовано схему Assets (CMDB) для прив’язки користувачів до обладнання та хмарних сервісів',
-        'Автоматизовано створення ретроспектив у Confluence після закриття критичних інцидентів'
+        'Об’єднано 8 розрізнених каналів звернень у єдиний портал самообслуговування JSM',
+        'Впроваджено правила автоматичної маршрутизації за категорією сервісу, впливом і терміновістю',
+        'Налаштовано схеми Assets для прив’язки працівників до обладнання, ПЗ та ланцюжків узгоджень',
+        'Скорочено навантаження на L1 завдяки інтеграції статей бази знань Confluence у портал'
       ]
     },
-    tools: ['Jira Service Management', 'Assets (Insight)', 'Automation for Jira', 'Opsgenie', 'Confluence']
+    tools: ['Jira Service Management', 'JSM Forms', 'Assets (Insight)', 'Automation for Jira', 'Confluence']
   },
   {
-    id: 'case-02',
-    number: '02',
+    id: 'case-05',
+    number: '05',
     sector: {
-      en: 'Cloud Migration · Atlassian Systems',
-      uk: 'Хмарна міграція · Системи Atlassian',
-    },
-    category: 'migration',
-    title: {
-      en: 'Jira Data Center to Atlassian Cloud Enterprise migration',
-      uk: 'Міграція з Jira Data Center у Atlassian Cloud Enterprise',
-    },
-    context: {
-      en: 'A technology firm operating heavily customized legacy Jira Server/DC instances needed a risk-free migration to Jira Cloud with clean data hygiene.',
-      uk: 'Технологічна компанія зі застарілими інстансами Jira Server/DC потребувала безпечної міграції в Cloud із очищенням даних.',
-    },
-    intervention: {
-      en: 'Executed pre-migration database audit, pruned 200+ redundant custom fields and orphaned schemes, validated marketplace app parity, and ran staging dry-runs.',
-      uk: 'Проведено аудит бази даних, скорочено понад 200 дублюючих полів, перевірено сумісність плагінів та виконано тестові прогони міграції.',
-    },
-    outcome: {
-      en: 'Zero data loss migration across 180,000+ issues with zero business disruption over a planned weekend cutover.',
-      uk: 'Міграція без втрати даних понад 180 000 задач та без простоїв у робочі години під час вихідних.',
-    },
-    metric: {
-      value: '180k+',
-      label: {
-        en: 'Historical issues successfully migrated with zero data loss',
-        uk: 'Задач успішно перенесено без жодних втрат даних',
-      },
-    },
-    technicalHighlights: {
-      en: [
-        'Utilized Jira Cloud Migration Assistant (JCMA) with custom scripting for advanced link validations',
-        'Rationalized 42 legacy custom workflow schemes down to 5 standardized agile lifecycles',
-        'Replaced expensive third-party Server plugins with native Cloud automations and lightweight Forge apps',
-        'Designed post-migration team onboarding workshops and administrative handover documentation'
-      ],
-      uk: [
-        'Використано JCMA зі спеціальними скриптами для валідації зв’язків та вкладень',
-        'Уніфіковано 42 застарілі схеми процесів до 5 сучасних agile-життєвих циклів',
-        'Замінено дорогі плагіни вбудованою хмарною автоматизацією та Forge',
-        'Проведено навчання команди та передано повну документацію з адміністрування'
-      ]
-    },
-    tools: ['Jira Cloud', 'JCMA', 'ScriptRunner', 'Atlassian Guard', 'Forge']
-  },
-  {
-    id: 'case-03',
-    number: '03',
-    sector: {
-      en: 'Engineering Delivery · Agile Governance',
-      uk: 'Інженерна розробка · Agile управління',
+      en: 'Governance · Security & Licensing',
+      uk: 'Управління · Безпека та ліцензії',
     },
     category: 'security',
-    title: {
-      en: 'Cross-functional delivery pipeline & workflow unification',
-      uk: 'Уніфікація пайплайну розробки та робочих процесів команд',
-    },
-    context: {
-      en: 'Multiple product and engineering squads suffered from misaligned sprint definitions, inconsistent status meanings, and manual release tracking.',
-      uk: 'Кілька продуктових та інженерних команд стикалися з неузгодженими статусами, хаосом у спринтах та ручним контролем релізів.',
-    },
-    intervention: {
-      en: 'Standardized delivery lifecycles, mapped Git commits and pull requests directly to Jira epics, and configured automated release gating.',
-      uk: 'Стандартизовано життєві цикли задач, підключено автооновлення статусів за подіями в Git та налаштовано контроль релізів.',
-    },
-    outcome: {
-      en: 'End-to-end visibility from ideation to production deploy, cutting release coordination overhead by 60%.',
-      uk: 'Наскрізна видимість від ідеї до продакшну, скорочення часу на координацію релізів на 60%.',
-    },
-    metric: {
-      value: '60%',
-      label: {
-        en: 'Reduction in manual release tracking and sync meetings',
-        uk: 'Скорочення часу на ручну синхронізацію релізів',
-      },
-    },
-    technicalHighlights: {
-      en: [
-        'Integrated GitHub/GitLab webhooks to automatically transition issues on branch create and PR merge',
-        'Structured Advanced Roadmaps hierarchies for executive portfolio predictability',
-        'Standardized issue types, components, and priority schemas across all engineering squads',
-        'Configured automated sprint health analytics and blocker escalation notifications'
-      ],
-      uk: [
-        'Інтегровано вебхуки GitHub/GitLab для автоматичної зміни статусів задач',
-        'Налаштовано ієрархію в Advanced Roadmaps для стратегічного планування',
-        'Уніфіковано типи задач, компоненти та пріоритети для всіх підрозділів',
-        'Впроваджено аналітику спринтів та сповіщення про заблоковані задачі'
-      ]
-    },
-    tools: ['Jira Software Cloud', 'Advanced Roadmaps', 'GitHub / GitLab Integration', 'Automation for Jira', 'Confluence']
-  },
-  {
-    id: 'case-04',
-    number: '04',
-    sector: {
-      en: 'Governance · License & Asset Optimization',
-      uk: 'Управління · Оптимізація ліцензій та активів',
-    },
-    category: 'multiclient',
     title: {
       en: 'Atlassian Guard security hardening & license rationalization',
       uk: 'Посилення безпеки з Atlassian Guard та оптимізація ліцензій',
     },
     context: {
-      en: 'An enterprise was overpaying for unallocated Atlassian user tiers while suffering from uncontrolled admin privileges and lack of centralized SSO/SCIM.',
-      uk: 'Компанія переплачувала за неактивні акаунти, маючи при цьому надмірну кількість адміністраторів та відсутність централізованого SSO.',
+      en: 'An enterprise in a regulated environment faced unmanaged project admin sprawl, overly permissive external access, manual user offboarding, and escalating seat costs across Jira and Confluence.',
+      uk: 'Регульоване підприємство зіткнулося з надлишком проєктних адміністраторів, неконтрольованим доступом, ручним відкликанням прав та перевитратами на ліцензії.',
     },
     intervention: {
-      en: 'Implemented Atlassian Guard with Okta/Azure AD SAML SSO, automated SCIM provisioning/deprovisioning, and audited global permissions.',
-      uk: 'Впроваджено Atlassian Guard із Okta/Azure AD SSO, налаштовано автосинхронізацію користувачів через SCIM та очищено привілеї.',
+      en: 'Implemented Atlassian Guard with SAML SSO and automated SCIM user lifecycle provisioning, locked down global/project permission schemes, enforced issue-level security, and reclaimed dormant seats.',
+      uk: 'Впроваджено Atlassian Guard із SAML SSO та SCIM-синхронізацією, посилено рольові схеми доступу та Issue Security і автоматизовано відкликання неактивних ліцензій.',
     },
     outcome: {
-      en: 'Reclaimed 28% of dormant license seats and secured all organizational data under strict enterprise identity controls.',
-      uk: 'Звільнено 28% неактивних ліцензій та захищено корпоративні дані єдиною політикою авторизації.',
+      en: 'Reclaimed 28% of dormant license spend immediately while achieving audit-ready identity governance across every Atlassian product.',
+      uk: 'Звільнено 28% невикористовуваних ліцензій і забезпечено повну відповідність вимогам корпоративного аудиту безпеки.',
     },
     metric: {
       value: '28%',
       label: {
-        en: 'Immediate reduction in recurring user license waste',
-        uk: 'Зменшення щомісячних витрат на невикористані ліцензії',
+        en: 'Immediate reduction in recurring license waste',
+        uk: 'Скорочення щомісячних витрат на невикористані ліцензії',
       },
     },
     technicalHighlights: {
       en: [
-        'Configured automated de-provisioning scripts revoking licenses after 45 days of dormancy',
-        'Locked down Project Administration rights to prevent unauthorized custom field and workflow creation',
-        'Established Issue Security Schemes protecting sensitive HR and financial engineering tickets',
-        'Built executive licensing dashboards in eazyBI tracking seat consumption vs headcount growth'
+        'Configured Atlassian Guard SAML SSO and automated SCIM deprovisioning tied directly to corporate IdP',
+        'Replaced ad-hoc user grants with strict role-based permission matrices and least-privilege admin boundaries',
+        'Implemented automated 45-day dormancy reviews and Marketplace app usage audits to eliminate subscription waste',
+        'Established Issue Security Schemes isolating sensitive Finance and Social Services operational records'
       ],
       uk: [
-        'Налаштовано автоматичне відкликання ліцензій після 45 днів неактивності',
-        'Обмежено права адмінів проєктів для запобігання хаотичному створенню полів',
-        'Впроваджено схеми Issue Security для захисту конфіденційних задач',
-        'Створено аналітичні дашборди у eazyBI для контролю споживання ліцензій'
+        'Налаштовано Atlassian Guard SAML SSO та автосинхронізацію життєвого циклу через корпоративний IdP',
+        'Замінено персональні права на суворі рольові матриці з принципом найменших привілеїв',
+        'Запроваджено регулярний перегляд неактивних акаунтів (45+ днів) та оптимізацію плагінів',
+        'Налаштовано схеми Issue Security для ізоляції чутливих записів у фінансових і соціальних проєктах'
       ]
     },
-    tools: ['Atlassian Guard', 'Azure AD / Okta SSO', 'Jira Software', 'Assets', 'eazyBI']
+    tools: ['Atlassian Guard', 'SAML SSO / SCIM', 'Jira & JSM', 'Confluence', 'License Analytics']
   }
 ];
 
 export const CERTIFICATIONS: Certification[] = [
   {
-    id: 'jira-expert',
+    id: 'aca-jsmae',
     number: '01',
-    title: 'Jira Expert — Alluvium Engineering',
-    code: 'ALLUVIUM-ENG',
-    verifyUrl: 'https://alluvium.net/',
-    issuedBy: 'Alluvium Solutions',
-    skills: ['Enterprise Service Management', 'Jira Cloud Architecture', 'Advanced Workflow Design', 'JSM SLA Engineering', 'Solution Delivery']
+    title: 'Atlassian Certified in Jira Service Management Agent Essentials',
+    code: 'ACA-JSMAE',
+    issuedBy: 'Atlassian',
+    skills: ['JSM queues & triage', 'SLA & incident execution', 'Customer portal workflows', 'Knowledge base deflection']
   },
   {
-    id: 'acp-cloud-admin',
+    id: 'acp-mjcp',
     number: '02',
-    title: 'Atlassian Cloud Organization Administration',
-    code: 'ACP-520',
-    verifyUrl: 'https://www.linkedin.com/in/isaac-adebayo-66304223a',
+    title: 'Atlassian Certified in Managing Jira Projects for Cloud',
+    code: 'ACP-MJCP',
+    verifyUrl: 'https://cp.certmetrics.com/atlassian/en/public/verify/credential/HBL75T1K11R41Y9B',
     issuedBy: 'Atlassian',
-    skills: ['Organization-level administration', 'Atlassian Guard & SSO', 'User lifecycle provisioning & SCIM', 'Security compliance']
+    skills: ['Jira Cloud project management', 'Scrum & Kanban boards', 'Workflows & permissions', 'Release & sprint reporting']
   },
   {
-    id: 'acp-jira-admin',
+    id: 'acp-oa',
     number: '03',
-    title: 'Jira Administrator for Cloud',
-    code: 'ACP-120',
-    verifyUrl: 'https://www.linkedin.com/in/isaac-adebayo-66304223a',
+    title: 'Atlassian Certified in Cloud Organization Administration',
+    code: 'ACP-OA',
+    verifyUrl: 'https://cp.certmetrics.com/atlassian/en/public/verify/credential/97CH5MGK2MFEQLWP',
     issuedBy: 'Atlassian',
-    skills: ['Project schemes & permissions', 'Complex workflows & validators', 'Field configurations', 'Global administration']
+    skills: ['Organization-level administration', 'Atlassian Guard & SAML SSO', 'SCIM user lifecycle provisioning', 'Security & domain governance']
   },
   {
-    id: 'jsm-foundations',
+    id: 'acp-jca',
     number: '04',
-    title: 'ITSM with Jira Service Management Foundations',
-    code: 'ITSM-JSM',
-    verifyUrl: 'https://www.linkedin.com/in/isaac-adebayo-66304223a',
+    title: 'Atlassian Certified Jira Administration for Cloud',
+    code: 'ACP-JCA',
+    verifyUrl: 'https://cp.certmetrics.com/atlassian/en/public/verify/credential/B2MX6G4C11RE1MKD',
     issuedBy: 'Atlassian',
-    skills: ['Incident & problem management', 'Service requests & change approval', 'SLA architecture', 'Customer portal design']
-  },
-  {
-    id: 'agile-jira',
-    number: '05',
-    title: 'Agile Delivery in Jira Software',
-    issuedBy: 'Atlassian',
-    skills: ['Scrum and Kanban frameworks', 'Sprint planning & velocity metrics', 'Release management', 'Backlog grooming best practices']
-  },
-  {
-    id: 'assets-cmdb',
-    number: '06',
-    title: 'Assets & CMDB Infrastructure Architecture',
-    issuedBy: 'Alluvium & Atlassian Ecosystem',
-    skills: ['Hardware & software asset schemas', 'Dependency mapping', 'Service desk integration', 'Lifecycle reconciliation']
+    skills: ['Global & project schemes', 'Complex workflows & validators', 'Field configurations', 'Enterprise governance']
   }
 ];
 
@@ -248,92 +280,92 @@ export const CAPABILITY_PILLARS: CapabilityPillar[] = [
   {
     number: '01',
     title: {
-      en: 'ITSM & Enterprise Service Desks',
-      uk: 'ITSM та корпоративні сервіс-дески',
+      en: 'ITSM & Enterprise Service Desks / Portals',
+      uk: 'ITSM та корпоративні сервіс-дески / портали',
     },
     description: {
-      en: 'Service management structured around predictable response times, clean triage queues, and reduced engineer fatigue.',
-      uk: 'Управління послугами з прогнозованим часом реакції, чіткими чергами та автоматизацією рутини.',
+      en: 'Service management portals and multi-tier queues structured around predictable response times, clean triage, and reliable incident governance.',
+      uk: 'Сервісні портали та багаторівневі черги, побудовані навколо прогнозованого часу реакції, чіткого сортування та надійного управління інцидентами.',
     },
     items: {
       en: [
-        'Incident, problem, change, and service request management',
-        'JSM customer portals, tier 1–3 queues, and 24/7 on-call escalation',
-        'Assets / CMDB dependency mapping and knowledge base integration'
+        'Enterprise JSM portals, dynamic request catalogs, and Tier 1–3 queue routing',
+        'Incident, problem, change, and service request lifecycles with calendar SLAs',
+        'Assets / CMDB dependency mapping and Confluence knowledge base deflection'
       ],
       uk: [
-        'Управління інцидентами, проблемами, змінами та запитами',
-        'Портали JSM, багаторівневі черги та графіки чергувань 24/7',
-        'База активів Assets / CMDB та інтеграція бази знань Confluence'
+        'Корпоративні портали JSM, динамічні каталоги послуг і маршрутизація черг L1–L3',
+        'Процеси інцидентів, проблем, змін та запитів із точними бізнес-SLA',
+        'Карта активів Assets / CMDB та інтеграція бази знань Confluence'
       ]
     }
   },
   {
     number: '02',
     title: {
-      en: 'Cloud Migrations & Architecture',
-      uk: 'Хмарні міграції та архітектура',
+      en: 'Automation & Integration Engineering',
+      uk: 'Інженерна автоматизація та інтеграції',
     },
     description: {
-      en: 'Clean, zero-downtime migrations from Server/Data Center to Atlassian Cloud Enterprise with comprehensive data hygiene.',
-      uk: 'Безпечні міграції із серверних систем у Atlassian Cloud із очищенням зайвих даних та повною валідацією.',
+      en: 'Eliminate repetitive manual handoffs and connect Jira, JSM, and Assets directly into your DevOps, identity, and enterprise SaaS stack.',
+      uk: 'Усунення ручних операцій та безшовне поєднання Jira, JSM і Assets із вашим DevOps, IdP та корпоративним SaaS-стеком.',
     },
     items: {
       en: [
-        'Server & Data Center to Cloud migration strategy and execution',
-        'Pre-migration cleanup: custom field rationalization & scheme consolidation',
-        'Marketplace app parity assessment and cloud-native replacements'
+        'Native Automation for Jira, REST API pipelines, and webhook orchestration',
+        'DevOps, monitoring, and HR/CRM connectors across CI/CD and service workflows',
+        'Lightweight Atlassian Forge extensions where native rules need targeted capability'
       ],
       uk: [
-        'Стратегія та виконання міграцій із Server / Data Center у Cloud',
-        'Попередній аудит: очищення кастомних полів та уніфікація схем',
-        'Оцінка плагінів маркетплейсу та підбір хмарних альтернатив'
+        'Нативна Automation for Jira, REST API пайплайни та оркестрація вебхуків',
+        'Конектори до DevOps, моніторингу, HR та CRM у процесах розробки й підтримки',
+        'Легкі додатки на Atlassian Forge там, де стандартних правил недостатньо'
       ]
     }
   },
   {
     number: '03',
     title: {
-      en: 'Automation & Integration Engineering',
-      uk: 'Інженерна автоматизація та інтеграції',
+      en: 'Software Delivery (Migrations / Implementations) & Architecture / Planning',
+      uk: 'Розробка (міграції / впровадження) та архітектура / планування',
     },
     description: {
-      en: 'Eliminate repetitive manual clicks and connect your Atlassian footprint directly into your engineering ecosystem.',
-      uk: 'Усунення ручних операцій та безшовне поєднання Atlassian із сучасним стеком розробки.',
+      en: 'Risk-mitigated Data Center to Cloud migrations, instance consolidations, and cross-functional delivery planning architectures that scale cleanly.',
+      uk: 'Безпечні міграції з Data Center у Cloud, консолідація інстансів та архітектура планування для крос-функціональних команд.',
     },
     items: {
       en: [
-        'Automation for Jira, ScriptRunner, Python, and REST API pipelines',
-        'DevOps integrations with GitHub, GitLab, and CI/CD deployment gates',
-        'Atlassian Forge apps, webhooks, and third-party SaaS connectors'
+        'Data Center to Atlassian Cloud migrations, site consolidations, and staging dry-runs',
+        'Clean Jira Software implementations with standardized workflows and field hygiene',
+        'Advanced Roadmaps / Plans portfolio architecture and dependency planning'
       ],
       uk: [
-        'Automation for Jira, ScriptRunner, Python та REST API пайплайни',
-        'DevOps-інтеграція з GitHub, GitLab та гейтами деплою',
-        'Розробка на Atlassian Forge, вебхуки та конектори для SaaS'
+        'Міграції з Data Center у Atlassian Cloud, об’єднання інстансів і тестові прогони',
+        'Впровадження Jira Software зі стандартизованими процесами та чистими полями',
+        'Архітектура портфельного планування та залежностей у Advanced Roadmaps / Plans'
       ]
     }
   },
   {
     number: '04',
     title: {
-      en: 'Governance & License Optimization',
+      en: 'Governance & License Optimisation',
       uk: 'Управління доступом та оптимізація ліцензій',
     },
     description: {
-      en: 'Hardened access controls and compliance-ready permissions that prevent configuration decay and eliminate seat waste.',
-      uk: 'Надійний контроль прав доступу, відповідність вимогам аудиту та скорочення перевитрат на ліцензії.',
+      en: 'Disciplined permission boundaries, Atlassian Guard identity controls, and continuous seat rationalization that eliminate configuration sprawl and waste.',
+      uk: 'Чіткі межі прав доступу, контроль ідентичності через Atlassian Guard і постійна оптимізація ліцензій без хаосу та переплат.',
     },
     items: {
       en: [
-        'Role-based permission schemes and issue-level security models',
-        'Atlassian Guard, SAML SSO, and automated SCIM user lifecycle management',
-        'License usage analytics, inactive seat pruning, and tier rightsizing'
+        'Atlassian Guard, SAML SSO, automated SCIM provisioning, and audit readiness',
+        'Least-privilege role schemes, issue security, and admin boundary guardrails',
+        'Seat utilization audits, dormant account reclamation, and Marketplace rationalization'
       ],
       uk: [
-        'Рольові матриці прав доступу та схеми безпеки задач (Issue Security)',
-        'Atlassian Guard, SAML SSO та автоматичне відкликання прав через SCIM',
-        'Аналітика споживання ліцензій, видалення "мертвих" акаунтів та оптимізація витрат'
+        'Atlassian Guard, SAML SSO, автоматизація SCIM і готовність до аудитів',
+        'Рольові матриці найменших привілеїв, Issue Security та контроль адмін-прав',
+        'Аудит використання ліцензій, звільнення неактивних місць і оптимізація плагінів'
       ]
     }
   }
@@ -460,78 +492,78 @@ export const ENGAGEMENT_TIERS: EngagementTier[] = [
 
 export const TYPICAL_STARTING_POINTS = [
   {
-    id: 'workflows',
+    id: 'jsm-portals',
     title: {
-      en: 'Inconsistent workflows and ticket confusion',
-      uk: 'Неузгоджені процеси та плутанина в задачах',
+      en: 'Slow service triage, cluttered portals & missed SLAs',
+      uk: 'Повільна обробка звернень, перевантажені портали та порушення SLA',
     },
     description: {
-      en: 'Squads use different statuses for the same milestone, leading to unaligned sprints, broken cross-project boards, and unreliable reporting.',
-      uk: 'Команди по-різному трактують статуси, через що ламається наскрізна звітність, а планування спринтів стає непередбачуваним.',
+      en: 'Employees or external clients struggle to find the right request form, tickets sit unassigned in generic queues, and P1/P2 incidents escalate through ad-hoc chat messages.',
+      uk: 'Користувачі не знаходять потрібних форм на порталі, тікети зависають без відповідальних, а критичні інциденти ескалюються вручну в чатах.',
     },
     remedy: {
-      en: 'Standardized core agile workflow schemas with explicit transition validators and clean role-based handoffs.',
-      uk: 'Стандартизовані схеми робочих процесів із чіткими валідаторами переходів та розподілом зон відповідальності.',
+      en: 'Clean JSM portal taxonomies, calendar-aware SLA timers, automated Tier 1–3 queue routing, and incident runbooks linked to Assets CMDB.',
+      uk: 'Чітка структура порталу JSM, точні таймери SLA, автоматична маршрутизація черг L1–L3 та інцидент-процеси зі зв’язкою з Assets.',
     }
   },
   {
-    id: 'slas',
+    id: 'delivery-workflows',
     title: {
-      en: 'Slow response times and missed support commitments',
-      uk: 'Повільна підтримка та порушення умов SLA',
+      en: 'Fragmented delivery workflows & unreliable leadership reporting',
+      uk: 'Фрагментовані процеси розробки та недостовірна звітність',
     },
     description: {
-      en: 'Service requests get lost in general queues without auto-triage. Escalations happen haphazardly across chat apps without audit trails.',
-      uk: 'Запити губляться у загальних чергах, а ескалація відбувається хаотично в чатах без збереження історії для аналізу.',
+      en: 'Every department defines statuses, issue types, and estimation scales differently — making cross-team roadmaps, release tracking, and executive rollups impossible to trust.',
+      uk: 'Кожен підрозділ по-різному використовує статуси й типи задач, через що неможливо побудувати надійні дорожні карти та зведені звіти.',
     },
     remedy: {
-      en: 'Tier 1–3 queue structuring, business-calendar SLA timers, automated technician triage, and integrated on-call schedules.',
-      uk: 'Ієрархія черг L1–L3, точні таймери SLA за робочими годинами, авторозподіл задач та інтеграція графіків чергувань.',
+      en: 'Normalized Jira Software workflow & field schemes, cross-project release governance, and structured Advanced Roadmaps planning hierarchies.',
+      uk: 'Стандартизовані схеми процесів і полів Jira Software, наскрізний контроль релізів та структуроване планування в Advanced Roadmaps.',
     }
   },
   {
-    id: 'migration',
+    id: 'migrations-consolidation',
     title: {
-      en: 'Server to Cloud migration uncertainty & app anxiety',
-      uk: 'Невпевненість при міграції із Server у Cloud',
+      en: 'Data Center to Cloud migration risk & multi-instance sprawl',
+      uk: 'Ризики міграції з Data Center у Cloud та роздробленість інстансів',
     },
     description: {
-      en: 'Fear of losing historical issue links, complex custom fields, or essential marketplace app features during the cloud transition.',
-      uk: 'Побоювання втратити зв’язки між задачами, історію змін чи важливий функціонал плагінів під час переходу в Cloud.',
+      en: 'Legacy Jira Data Center or acquired Cloud sites carry years of custom field bloat, conflicting plugins, and fragile configurations that stall migration timelines.',
+      uk: 'Застарілі інстанси Data Center або окремі сайти Cloud накопичили сотні зайвих полів і конфліктних плагінів, що блокують міграцію.',
     },
     remedy: {
-      en: 'JCMA-guided migration planning, database sanitization, app parity mapping, and staging dry-runs with zero production disruption.',
-      uk: 'Покроковий план міграції через JCMA, очищення бази, підбір хмарних аналогів та тестування на ізольованій копії.',
+      en: 'Pre-migration schema rationalization, Marketplace parity audits, and repeatable JCMA dry-runs validated on staging replicas before cutover.',
+      uk: 'Попереднє очищення схем, аудит плагінів і серія тестових міграцій на ізольованих репліках перед переходом у продакшн.',
     }
   },
   {
-    id: 'security',
+    id: 'automation-integration',
     title: {
-      en: 'Admin sprawl, permission drift & compliance risks',
-      uk: 'Надлишок адмінів, хаос у правах та ризики аудиту',
+      en: 'Manual handoffs, brittle scripts & disconnected tools',
+      uk: 'Ручні переноси даних, крихкі скрипти та ізольовані інструменти',
     },
     description: {
-      en: 'Too many team members have global admin rights. Public project visibility and unmanaged user lifecycles create severe security gaps.',
-      uk: 'Занадто багато користувачів мають права адміністраторів, а відсутність централізованого контролю створює загрозу витоку даних.',
+      en: 'Teams copy-paste updates between Jira, JSM, Git pipelines, HR/onboarding tools, and monitoring systems — or rely on undocumented legacy scripts nobody dares touch.',
+      uk: 'Команди вручну дублюють оновлення між Jira, JSM, Git, HR та моніторингом або залежать від застарілих скриптів без документації.',
     },
     remedy: {
-      en: 'Least-privilege permission matrix, Atlassian Guard SAML SSO, automated SCIM provisioning, and issue security schemes.',
-      uk: 'Принцип найменших привілеїв, впровадження Atlassian Guard SAML SSO, автоматичне відкликання прав через SCIM.',
+      en: 'Maintainable Automation for Jira rules, clean REST API / webhook pipelines, and lightweight Forge apps backed by clear admin runbooks.',
+      uk: 'Прозорі правила Automation for Jira, надійні інтеграції через REST API / вебхуки та легкі Forge-рішення з документацією.',
     }
   },
   {
-    id: 'licensing',
+    id: 'governance-licensing',
     title: {
-      en: 'Excessive recurring spending on unused licenses',
-      uk: 'Переплата за невикористовувані ліцензії користувачів',
+      en: 'Admin sprawl, Atlassian Guard gaps & rising license costs',
+      uk: 'Надлишок адмінів, прогалини безпеки та перевитрати на ліцензії',
     },
     description: {
-      en: 'Paying for top-tier subscriptions and marketplace apps for former employees or inactive contractors who haven’t logged in for months.',
-      uk: 'Оплата дорогих підписок за колишніх співробітників чи підрядників, які не заходили в систему місяцями.',
+      en: 'Too many project admins create unvetted fields and permissive access rules, offboarded staff retain seats, and recurring Cloud/Marketplace bills keep climbing.',
+      uk: 'Занадто багато користувачів мають розширені права, звільнені працівники зберігають ліцензії, а рахунки за Cloud та плагіни постійно зростають.',
     },
     remedy: {
-      en: 'Session activity telemetry, automated 45-day inactivity license reclamation, and marketplace app rationalization.',
-      uk: 'Моніторинг активності сесій, автоматичне звільнення неактивних ліцензій та оптимізація тарифних планів.',
+      en: 'Atlassian Guard SAML SSO & SCIM lifecycle enforcement, least-privilege role schemes, and automated 45-day seat reclamation.',
+      uk: 'Налаштування Atlassian Guard SAML SSO та SCIM, рольові матриці найменших привілеїв і автоматичне звільнення неактивних ліцензій.',
     }
   }
 ];

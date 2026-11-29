@@ -4,6 +4,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
+import { Background3D } from './components/Background3D.tsx';
 import { Header } from './components/Header.tsx';
 import { Hero } from './components/Hero.tsx';
 import { InteractiveModel } from './components/InteractiveModel.tsx';
@@ -36,10 +37,10 @@ export default function App() {
     const root = document.documentElement;
     if (isDark) {
       root.classList.add('dark');
-      document.body.className = 'bg-[#121214] text-[#EDEDED] antialiased selection:bg-blue-600 selection:text-white transition-colors duration-200';
+      document.body.className = 'bg-[#0d0f14] text-[#EDEDED] antialiased selection:bg-blue-600 selection:text-white transition-colors duration-200';
     } else {
       root.classList.remove('dark');
-      document.body.className = 'bg-[#FAFAFA] text-[#171717] antialiased selection:bg-blue-600 selection:text-white transition-colors duration-200';
+      document.body.className = 'bg-[#f4f6fa] text-[#171717] antialiased selection:bg-blue-600 selection:text-white transition-colors duration-200';
     }
   }, [isDark]);
 
@@ -73,7 +74,6 @@ export default function App() {
   };
 
   const handleSelectTier = (tierTitle: string) => {
-    // Open discovery call with preselected tier topic!
     handleOpenBooking(`Engagement Scoping: ${tierTitle}`);
   };
 
@@ -97,69 +97,74 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col font-sans transition-colors duration-200">
-      {/* Top Bar Header */}
-      <Header
-        lang={lang}
-        onToggleLang={handleToggleLang}
-        isDark={isDark}
-        onToggleTheme={handleToggleTheme}
-        onOpenContact={handleOpenContact}
-        onOpenBooking={() => handleOpenBooking()}
-      />
+    <div className="relative min-h-screen flex flex-col font-sans">
+      {/* Live 3D Architectural Lattice & Systems Mesh Background */}
+      <Background3D isDark={isDark} />
 
-      {/* Main Content Sections */}
-      <main className="flex-1">
-        <Hero
+      <div className="relative z-10 min-h-screen flex flex-col">
+        {/* Top Bar Header */}
+        <Header
           lang={lang}
-          onOpenContact={() => handleOpenContact()}
-          onOpenBooking={() => handleOpenBooking()}
-        />
-
-        <InteractiveModel
-          lang={lang}
-        />
-
-        <CaseStudies
-          lang={lang}
+          onToggleLang={handleToggleLang}
+          isDark={isDark}
+          onToggleTheme={handleToggleTheme}
           onOpenContact={handleOpenContact}
-        />
-
-        <AssessmentTool
-          lang={lang}
-          onApplyAssessmentToContact={handleApplyAssessmentToContact}
-        />
-
-        <Expertise
-          lang={lang}
-        />
-
-        <EngagementTiers
-          lang={lang}
-          onSelectTier={handleSelectTier}
-        />
-
-        <Credentials
-          lang={lang}
-        />
-
-        <About
-          lang={lang}
-        />
-
-        <Contact
-          lang={lang}
-          prefilledScope={contactScope}
-          prefilledMessage={contactMessage}
-          prefilledDeployment={contactDeployment}
           onOpenBooking={() => handleOpenBooking()}
         />
-      </main>
 
-      {/* Footer */}
-      <Footer
-        lang={lang}
-      />
+        {/* Main Content Sections — Ordered for Narrative & Nav Alignment */}
+        <main className="flex-1">
+          <Hero
+            lang={lang}
+            onOpenContact={() => handleOpenContact()}
+            onOpenBooking={() => handleOpenBooking()}
+          />
+
+          <InteractiveModel
+            lang={lang}
+          />
+
+          <CaseStudies
+            lang={lang}
+            onOpenContact={handleOpenContact}
+          />
+
+          <Expertise
+            lang={lang}
+          />
+
+          <EngagementTiers
+            lang={lang}
+            onSelectTier={handleSelectTier}
+          />
+
+          <Credentials
+            lang={lang}
+          />
+
+          <AssessmentTool
+            lang={lang}
+            onApplyAssessmentToContact={handleApplyAssessmentToContact}
+          />
+
+          <About
+            lang={lang}
+          />
+
+          <Contact
+            lang={lang}
+            prefilledScope={contactScope}
+            prefilledMessage={contactMessage}
+            prefilledDeployment={contactDeployment}
+            onOpenBooking={() => handleOpenBooking()}
+          />
+        </main>
+
+        {/* Footer */}
+        <Footer
+          lang={lang}
+        />
+      </div>
 
       {/* Interactive Discovery Call Booking Modal */}
       <BookingModal

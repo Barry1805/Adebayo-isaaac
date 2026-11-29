@@ -134,18 +134,18 @@ export const AssessmentTool: React.FC<AssessmentToolProps> = ({
   };
 
   return (
-    <section id="assessment" className="py-16 md:py-24 border-b border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#121214]">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+    <section id="assessment" className="py-16 md:py-24 border-b border-neutral-200/80 dark:border-neutral-800/80 bg-transparent">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Header */}
-        <div className="text-center max-w-2xl mx-auto mb-12">
+        <div className="max-w-3xl mb-10 md:mb-12">
           <div className="text-xs font-mono uppercase tracking-wider text-blue-600 dark:text-blue-400 mb-2">
             {isEn ? 'INTERACTIVE DIAGNOSTIC' : 'ІНТЕРАКТИВНА ДІАГНОСТИКА'}
           </div>
           <h2 className="text-2xl sm:text-3xl md:text-4xl font-semibold text-neutral-900 dark:text-neutral-100 tracking-tight">
             {isEn ? 'Atlassian Operating Health Assessment' : 'Оцінка стану операційної моделі Atlassian'}
           </h2>
-          <p className="text-sm sm:text-base text-neutral-600 dark:text-neutral-400 mt-3">
+          <p className="text-sm sm:text-base text-neutral-600 dark:text-neutral-400 mt-3 leading-relaxed">
             {isEn
               ? 'Select your organization parameters to identify structural bottlenecks, governance exposure, and high-impact interventions.'
               : 'Вкажіть параметри вашої організації, щоб виявити приховані вузькі місця, ризики безпеки та пріоритетні покращення.'}
@@ -153,11 +153,11 @@ export const AssessmentTool: React.FC<AssessmentToolProps> = ({
         </div>
 
         {/* Assessment Card */}
-        <div className="p-6 sm:p-8 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50/50 dark:bg-[#161619] shadow-xs">
+        <div className="p-5 sm:p-8 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-white/92 dark:bg-[#15171e]/92 shadow-xs">
           
           {step === 1 && (
             <div className="space-y-6">
-              <div className="flex items-center justify-between text-xs font-mono text-neutral-500 pb-2 border-b border-neutral-200 dark:border-neutral-800">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-neutral-500 pb-2 border-b border-neutral-200 dark:border-neutral-800">
                 <span>STEP 01 OF 02: ENVIRONMENT & SCALE</span>
                 <span className="text-blue-600 dark:text-blue-400">INPUT CONFIGURATION</span>
               </div>
@@ -217,7 +217,7 @@ export const AssessmentTool: React.FC<AssessmentToolProps> = ({
                 <button
                   onClick={() => setStep(2)}
                   type="button"
-                  className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded transition-colors"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded transition-colors cursor-pointer"
                 >
                   <span>{isEn ? 'Next: Operational Challenges' : 'Далі: Операційні виклики'}</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -228,7 +228,7 @@ export const AssessmentTool: React.FC<AssessmentToolProps> = ({
 
           {step === 2 && (
             <div className="space-y-6">
-              <div className="flex items-center justify-between text-xs font-mono text-neutral-500 pb-2 border-b border-neutral-200 dark:border-neutral-800">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-neutral-500 pb-2 border-b border-neutral-200 dark:border-neutral-800">
                 <span>STEP 02 OF 02: PRIMARY FRICTION & MATURITY</span>
                 <button
                   onClick={() => setStep(1)}
@@ -263,18 +263,18 @@ export const AssessmentTool: React.FC<AssessmentToolProps> = ({
                 </div>
               </div>
 
-              <div className="pt-4 flex items-center justify-between">
+              <div className="pt-4 flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3">
                 <button
                   onClick={() => setStep(1)}
                   type="button"
-                  className="px-4 py-2 text-xs font-medium text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white"
+                  className="w-full sm:w-auto px-4 py-2 text-xs font-medium text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white text-center"
                 >
                   {isEn ? 'Modify environment parameters' : 'Змінити параметри'}
                 </button>
                 <button
                   onClick={() => setStep(3)}
                   type="button"
-                  className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded transition-colors"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded transition-colors cursor-pointer"
                 >
                   <span>{isEn ? 'Generate Diagnostic Report' : 'Згенерувати звіт аудиту'}</span>
                   <Sparkles className="w-3.5 h-3.5" />
@@ -285,7 +285,7 @@ export const AssessmentTool: React.FC<AssessmentToolProps> = ({
 
           {step === 3 && (
             <div className="space-y-6">
-              <div className="flex items-center justify-between text-xs font-mono text-neutral-500 pb-2 border-b border-neutral-200 dark:border-neutral-800">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-neutral-500 pb-2 border-b border-neutral-200 dark:border-neutral-800">
                 <span>DIAGNOSTIC REPORT · TAILORED ARCHITECTURE SYNTHESIS</span>
                 <button
                   onClick={() => setStep(1)}
@@ -368,7 +368,7 @@ export const AssessmentTool: React.FC<AssessmentToolProps> = ({
                 <button
                   onClick={handleApplyToContact}
                   type="button"
-                  className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded transition-colors whitespace-nowrap shrink-0 shadow-sm"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded transition-colors whitespace-nowrap shrink-0 shadow-sm cursor-pointer"
                 >
                   <Send className="w-3.5 h-3.5" />
                   <span>{isEn ? 'Transfer to Inquiry Form' : 'Заповнити форму запиту'}</span>

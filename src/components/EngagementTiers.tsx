@@ -12,11 +12,11 @@ export const EngagementTiers: React.FC<EngagementTiersProps> = ({ lang, onSelect
   const isEn = lang === 'en';
 
   return (
-    <section className="py-16 md:py-24 border-b border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#121214]">
+    <section id="engagements" className="py-16 md:py-24 border-b border-neutral-200/80 dark:border-neutral-800/80 bg-transparent">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Section Header */}
-        <div className="max-w-3xl mb-14">
+        <div className="max-w-3xl mb-10 md:mb-14">
           <div className="text-xs font-mono uppercase tracking-wider text-blue-600 dark:text-blue-400 mb-2">
             {isEn ? 'ENGAGEMENT MODELS' : 'ФОРМАТИ СПІВПРАЦІ'}
           </div>
@@ -31,27 +31,27 @@ export const EngagementTiers: React.FC<EngagementTiersProps> = ({ lang, onSelect
         </div>
 
         {/* 4 Tier Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 lg:gap-6">
           {ENGAGEMENT_TIERS.map((tier) => (
             <div
               key={tier.number}
-              className="p-6 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50/50 dark:bg-[#161619] hover:border-neutral-300 dark:hover:border-neutral-700 transition-all flex flex-col justify-between"
+              className="h-full p-6 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-white/92 dark:bg-[#15171e]/90 hover:border-neutral-300 dark:hover:border-neutral-700 transition-all flex flex-col justify-between"
             >
-              <div>
+              <div className="flex-1 flex flex-col">
                 <div className="flex items-center justify-between text-xs font-mono text-neutral-500 mb-4 pb-2 border-b border-neutral-200 dark:border-neutral-800">
                   <span>FORMAT {tier.number}</span>
                   <span className="text-blue-600 dark:text-blue-400 font-semibold">SCOPED</span>
                 </div>
 
-                <h3 className="text-base sm:text-lg font-semibold text-neutral-900 dark:text-neutral-100 mb-2">
+                <h3 className="text-base sm:text-lg font-semibold text-neutral-900 dark:text-neutral-100 mb-2 lg:min-h-[3.25rem]">
                   {tier.title[lang]}
                 </h3>
 
-                <p className="text-xs sm:text-sm text-neutral-600 dark:text-neutral-400 mb-4 leading-relaxed">
+                <p className="text-xs sm:text-sm text-neutral-600 dark:text-neutral-400 mb-4 leading-relaxed lg:min-h-[5.5rem]">
                   {tier.description[lang]}
                 </p>
 
-                <div className="pt-2 pb-4">
+                <div className="pt-2 pb-4 mt-auto">
                   <div className="text-[11px] font-mono uppercase text-neutral-400 mb-2">
                     {isEn ? 'Key Deliverables' : 'Ключові результати'}
                   </div>

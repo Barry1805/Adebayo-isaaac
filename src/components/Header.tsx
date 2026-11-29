@@ -34,20 +34,19 @@ export const Header: React.FC<HeaderProps> = ({
     { href: '#work', label: lang === 'en' ? 'Work' : 'Проєкти' },
     { href: '#expertise', label: lang === 'en' ? 'Expertise' : 'Експертиза' },
     { href: '#credentials', label: lang === 'en' ? 'Credentials' : 'Сертифікати' },
-    { href: '#assessment', label: lang === 'en' ? 'Assessment' : 'Діагностика' },
     { href: '#about', label: lang === 'en' ? 'About' : 'Про мене' },
     { href: '#contact', label: lang === 'en' ? 'Contact' : 'Контакти' },
   ];
 
   return (
     <header
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-200 border-b ${
+      className={`fixed top-0 left-0 right-0 z-50 transition-colors duration-200 border-b ${
         isScrolled
-          ? 'bg-[#121214]/90 dark:bg-[#121214]/95 bg-white/95 backdrop-blur-md border-neutral-200 dark:border-neutral-800 shadow-sm'
-          : 'bg-transparent border-transparent'
+          ? 'bg-white/95 dark:bg-[#0d0f14]/95 border-neutral-200 dark:border-neutral-800 shadow-sm'
+          : 'bg-white/70 dark:bg-[#0d0f14]/70 border-transparent'
       }`}
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4 lg:gap-8">
         {/* Zone 1: Brand title, one line */}
         <a
           href="#top"
@@ -57,8 +56,8 @@ export const Header: React.FC<HeaderProps> = ({
           <span>Isaac Adebayo</span>
         </a>
 
-        {/* Zone 2: 4–6 nav links, 1–2 word labels, single-line */}
-        <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-neutral-600 dark:text-neutral-400">
+        {/* Zone 2: 5 nav links, 1–2 word labels, single-line (lg+ to avoid crowding tablet portrait) */}
+        <nav className="hidden lg:flex items-center gap-6 xl:gap-7 text-sm font-medium text-neutral-600 dark:text-neutral-400">
           {navItems.map((item) => (
             <a
               key={item.href}
@@ -71,7 +70,7 @@ export const Header: React.FC<HeaderProps> = ({
         </nav>
 
         {/* Zone 3: 1 primary action + utility switches */}
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           {/* Language Toggle */}
           <button
             onClick={onToggleLang}
@@ -98,18 +97,17 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             onClick={() => onOpenBooking()}
             type="button"
-            className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-500 rounded transition-colors whitespace-nowrap shrink-0 shadow-xs"
+            className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-500 rounded transition-colors whitespace-nowrap shrink-0 shadow-xs cursor-pointer"
           >
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
             <span>{lang === 'en' ? 'Book a Call' : 'Забронювати дзвінок'}</span>
             <ArrowUpRight className="w-3.5 h-3.5" />
           </button>
 
-          {/* Mobile hamburger button */}
+          {/* Mobile / Tablet hamburger button */}
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             type="button"
-            className="md:hidden p-2 text-neutral-700 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-white"
+            className="lg:hidden p-2 text-neutral-700 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-white"
             aria-label="Toggle mobile menu"
             aria-expanded={mobileMenuOpen}
           >
@@ -118,9 +116,9 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
       </div>
 
-      {/* Mobile navigation drawer */}
+      {/* Mobile / Tablet navigation drawer */}
       {mobileMenuOpen && (
-        <div className="md:hidden border-b border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#151518] px-4 pt-3 pb-6 shadow-xl space-y-3">
+        <div className="lg:hidden border-b border-neutral-200 dark:border-neutral-800 bg-white/95 dark:bg-[#151518]/95 px-4 pt-3 pb-6 shadow-xl space-y-3">
           <nav className="flex flex-col space-y-2">
             {navItems.map((item) => (
               <a
