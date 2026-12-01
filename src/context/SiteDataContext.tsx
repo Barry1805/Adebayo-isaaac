@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
   User,
   onAuthStateChanged,
@@ -186,6 +186,7 @@ export const SiteDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const [bookings, setBookings] = useState<BookingRecord[]>([]);
   const [inquiries, setInquiries] = useState<InquiryRecord[]>([]);
+  const signInPromiseRef = useRef<Promise<void> | null>(null);
 
   const isAdmin = Boolean(
     user && user.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase() && user.emailVerified
@@ -606,7 +607,20 @@ export const SiteDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   );
 
   const signInAdmin = async () => {
-    await signInWithPopup(auth, googleProvider);
+    if (signInPromiseRef.current) {
+      return signInPromiseRef.current;
+    }
+
+    const pending = (async () => {
+      await signInWithPopup(auth, googleProvider);
+    })();
+
+    signInPromiseRef.current = pending;
+    try {
+      await pending;
+    } finally {
+      signInPromiseRef.current = null;
+    }
   };
 
   const signOutAdmin = async () => {

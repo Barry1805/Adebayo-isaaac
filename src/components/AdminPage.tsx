@@ -91,6 +91,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   const [activeTab, setActiveTab] = useState<AdminTab>('agendas');
   const [toast, setToast] = useState<string | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [signingIn, setSigningIn] = useState(false);
   const [seeding, setSeeding] = useState(false);
 
   // Call Agenda editor state
@@ -132,12 +133,44 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     }, 3500);
   };
 
+  const formatAuthError = (err: unknown): string => {
+    const code =
+      typeof err === 'object' && err !== null && 'code' in err
+        ? String((err as { code?: unknown }).code || '')
+        : '';
+    const msg = err instanceof Error ? err.message : String(err || '');
+
+    if (code === 'auth/popup-blocked') {
+      return 'Sign-in popup was blocked by your browser. Please allow popups for this site and try again.';
+    }
+    if (code === 'auth/popup-closed-by-user') {
+      return 'Sign-in window was closed before completing Google authentication.';
+    }
+    if (code === 'auth/cancelled-popup-request') {
+      return 'Another sign-in popup was already open. Please try again.';
+    }
+    if (code === 'auth/unauthorized-domain') {
+      return 'This domain is not authorized for Google Sign-In in Firebase Auth settings.';
+    }
+    if (code === 'auth/network-request-failed') {
+      return 'Unable to reach Google authentication servers. Please check your network connection and retry.';
+    }
+    if (msg.includes('Pending promise was never set')) {
+      return 'Sign-in was interrupted before completing. Please click Sign in with Google once and complete the popup.';
+    }
+    return msg || 'Sign-in failed. Please try again.';
+  };
+
   const handleGoogleSignIn = async () => {
+    if (signingIn) return;
     setAuthError(null);
+    setSigningIn(true);
     try {
       await signInAdmin();
     } catch (err) {
-      setAuthError(err instanceof Error ? err.message : 'Sign-in failed. Please try again.');
+      setAuthError(formatAuthError(err));
+    } finally {
+      setSigningIn(false);
     }
   };
 
@@ -279,11 +312,12 @@ export const AdminPage: React.FC<AdminPageProps> = ({
 
             <button
               type="button"
+              disabled={signingIn}
               onClick={handleGoogleSignIn}
-              className="w-full py-2.5 px-4 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded transition-colors cursor-pointer flex items-center justify-center gap-2 shadow-xs"
+              className="w-full py-2.5 px-4 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-60 disabled:cursor-not-allowed rounded transition-colors cursor-pointer flex items-center justify-center gap-2 shadow-xs"
             >
               <ShieldCheck className="w-4 h-4" />
-              <span>Sign in with Google</span>
+              <span>{signingIn ? 'Opening Google Sign-In...' : 'Sign in with Google'}</span>
             </button>
           </div>
         ) : (
