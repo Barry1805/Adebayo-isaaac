@@ -15,6 +15,24 @@ export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
 
+export async function prewarmAuthPopup(): Promise<void> {
+  if (typeof window === 'undefined') return;
+  try {
+    const internal = auth as unknown as {
+      _initializationPromise?: Promise<void>;
+      _popupRedirectResolver?: {
+        _initialize?: (authInstance: typeof auth) => Promise<unknown>;
+      };
+    };
+    if (internal._initializationPromise) {
+      await internal._initializationPromise;
+    }
+    await internal._popupRedirectResolver?._initialize?.(auth);
+  } catch {
+    // Non-fatal; signInWithPopup initializes lazily if prewarm fails
+  }
+}
+
 export enum OperationType {
   CREATE = 'create',
   UPDATE = 'update',

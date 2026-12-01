@@ -22,10 +22,11 @@ import {
   UserCheck,
   Briefcase,
   Award,
+  ExternalLink,
   X,
 } from 'lucide-react';
 import { useSiteData } from '../context/SiteDataContext.tsx';
-import { ADMIN_EMAIL } from '../lib/firebase.ts';
+import { ADMIN_EMAIL, prewarmAuthPopup } from '../lib/firebase.ts';
 import {
   BookingRecord,
   BookingSettings,
@@ -126,6 +127,27 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     setCalendarDraft(bookingSettings);
   }, [bookingSettings]);
 
+  useEffect(() => {
+    if (!user) {
+      void prewarmAuthPopup();
+    }
+  }, [user]);
+
+  const isEmbedded =
+    typeof window !== 'undefined' &&
+    (() => {
+      try {
+        return window.self !== window.top;
+      } catch {
+        return true;
+      }
+    })();
+
+  const adminStandaloneUrl =
+    typeof window !== 'undefined'
+      ? `${window.location.origin}/admin`
+      : '/admin';
+
   const notify = (msg: string) => {
     setToast(msg);
     setTimeout(() => {
@@ -141,13 +163,19 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     const msg = err instanceof Error ? err.message : String(err || '');
 
     if (code === 'auth/popup-blocked') {
-      return 'Sign-in popup was blocked by your browser. Please allow popups for this site and try again.';
+      return 'Sign-in popup was blocked by your browser (common inside embedded previews). Allow popups or open the Admin Console in a new tab to sign in.';
     }
     if (code === 'auth/popup-closed-by-user') {
-      return 'Sign-in window was closed before completing Google authentication.';
+      return 'Sign-in window was closed before completing Google authentication. If it closed automatically inside the preview frame, open the Admin Console in a new tab.';
     }
     if (code === 'auth/cancelled-popup-request') {
       return 'Another sign-in popup was already open. Please try again.';
+    }
+    if (code === 'auth/web-storage-unsupported' || code === 'auth/internal-error') {
+      return 'Browser third-party storage restrictions blocked popup authentication in this frame. Open the Admin Console in a new tab to sign in cleanly.';
+    }
+    if (code === 'auth/operation-not-allowed') {
+      return 'Google Sign-In is currently disabled for this Firebase project. Enable Google under Firebase Console > Authentication > Sign-in method.';
     }
     if (code === 'auth/unauthorized-domain') {
       return 'This domain is not authorized for Google Sign-In in Firebase Auth settings.';
@@ -156,7 +184,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
       return 'Unable to reach Google authentication servers. Please check your network connection and retry.';
     }
     if (msg.includes('Pending promise was never set')) {
-      return 'Sign-in was interrupted before completing. Please click Sign in with Google once and complete the popup.';
+      return 'Sign-in was interrupted before completing. Please try again or open the Admin Console in a new tab.';
     }
     return msg || 'Sign-in failed. Please try again.';
   };
@@ -305,20 +333,51 @@ export const AdminPage: React.FC<AdminPageProps> = ({
             )}
 
             {authError && (
-              <div className="p-3 rounded border border-red-300 dark:border-red-800 bg-red-50 dark:bg-red-950/30 text-xs text-red-700 dark:text-red-300">
-                {authError}
+              <div className="p-3 rounded border border-red-300 dark:border-red-800 bg-red-50 dark:bg-red-950/30 text-xs text-red-700 dark:text-red-300 space-y-2">
+                <p>{authError}</p>
+                {isEmbedded && (
+                  <a
+                    href={adminStandaloneUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 font-medium underline hover:no-underline"
+                  >
+                    <span>Open Admin Console in New Tab</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                )}
               </div>
             )}
 
-            <button
-              type="button"
-              disabled={signingIn}
-              onClick={handleGoogleSignIn}
-              className="w-full py-2.5 px-4 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-60 disabled:cursor-not-allowed rounded transition-colors cursor-pointer flex items-center justify-center gap-2 shadow-xs"
-            >
-              <ShieldCheck className="w-4 h-4" />
-              <span>{signingIn ? 'Opening Google Sign-In...' : 'Sign in with Google'}</span>
-            </button>
+            <div className="space-y-2.5">
+              <button
+                type="button"
+                disabled={signingIn}
+                onClick={handleGoogleSignIn}
+                className="w-full py-2.5 px-4 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-60 disabled:cursor-not-allowed rounded transition-colors cursor-pointer flex items-center justify-center gap-2 shadow-xs"
+              >
+                <ShieldCheck className="w-4 h-4" />
+                <span>{signingIn ? 'Opening Google Sign-In...' : 'Sign in with Google'}</span>
+              </button>
+
+              {isEmbedded && (
+                <a
+                  href={adminStandaloneUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full py-2 px-4 text-xs font-medium border border-neutral-200 dark:border-neutral-700 hover:border-blue-500 text-neutral-700 dark:text-neutral-200 rounded transition-colors flex items-center justify-center gap-2"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  <span>Open Admin in New Tab</span>
+                </a>
+              )}
+            </div>
+
+            {isEmbedded && (
+              <p className="text-[11px] text-neutral-500 leading-relaxed">
+                Tip: Embedded preview frames often restrict third-party Google Sign-In popups. If Sign-In does not complete here, open the Admin Console in its own tab above.
+              </p>
+            )}
           </div>
         ) : (
           <div className="space-y-6">
