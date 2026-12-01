@@ -14,6 +14,7 @@ import {
   Copy,
   Check
 } from 'lucide-react';
+import { useSiteData } from '../context/SiteDataContext.tsx';
 import { DeploymentType, Language } from '../types/index.ts';
 
 interface ContactProps {
@@ -32,6 +33,7 @@ export const Contact: React.FC<ContactProps> = ({
   onOpenBooking,
 }) => {
   const isEn = lang === 'en';
+  const { submitInquiry, bookingSettings } = useSiteData();
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -40,6 +42,7 @@ export const Contact: React.FC<ContactProps> = ({
   const [message, setMessage] = useState(prefilledMessage || '');
   const [charCount, setCharCount] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
   const [submissionReference, setSubmissionReference] = useState('');
   const [copiedRef, setCopiedRef] = useState(false);
@@ -65,17 +68,31 @@ export const Contact: React.FC<ContactProps> = ({
     setCharCount(val.length);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (message.length < 10) return;
+    if (message.length < 10 || isSubmitting) return;
 
+    setSubmitError(null);
     setIsSubmitting(true);
-    setTimeout(() => {
-      const ref = `IA-${Math.floor(100000 + Math.random() * 900000)}`;
+    try {
+      const ref = await submitInquiry({
+        name,
+        email,
+        deployment,
+        scope,
+        message,
+      });
       setSubmissionReference(ref);
-      setIsSubmitting(false);
       setSubmitted(true);
-    }, 700);
+    } catch {
+      setSubmitError(
+        isEn
+          ? 'Could not deliver your inquiry right now. Please verify all fields and try again.'
+          : 'Не вдалося надіслати запит. Будь ласка, перевірте поля та спробуйте ще раз.'
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleCopyRef = () => {
@@ -184,7 +201,7 @@ export const Contact: React.FC<ContactProps> = ({
                     <span>{isEn ? 'Fastest Response' : 'Найшвидший спосіб'}</span>
                     <span>·</span>
                     <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
-                      {isEn ? 'Slots Available This Week' : 'Є вільні слоти цього тижня'}
+                      {isEn ? (bookingSettings.slotBannerText || 'Slots Available This Week') : 'Є вільні слоти цього тижня'}
                     </span>
                   </div>
                   <h3 className="text-base font-semibold text-neutral-900 dark:text-neutral-100">
@@ -358,6 +375,12 @@ export const Contact: React.FC<ContactProps> = ({
                       </p>
                     )}
                   </div>
+
+                  {submitError && (
+                    <div className="p-3 rounded border border-red-300 dark:border-red-800 bg-red-50 dark:bg-red-950/30 text-xs text-red-700 dark:text-red-300">
+                      {submitError}
+                    </div>
+                  )}
 
                   <div className="pt-2">
                     <button

@@ -38,6 +38,7 @@ export interface CaseStudy {
     uk: string[];
   };
   tools: string[];
+  sortOrder?: number;
 }
 
 export interface Certification {
@@ -48,9 +49,11 @@ export interface Certification {
   verifyUrl?: string;
   issuedBy: string;
   skills: string[];
+  sortOrder?: number;
 }
 
 export interface CapabilityPillar {
+  id?: string;
   number: string;
   title: {
     en: string;
@@ -64,9 +67,28 @@ export interface CapabilityPillar {
     en: string[];
     uk: string[];
   };
+  sortOrder?: number;
+}
+
+export interface StartingPoint {
+  id: string;
+  title: {
+    en: string;
+    uk: string;
+  };
+  description: {
+    en: string;
+    uk: string;
+  };
+  remedy: {
+    en: string;
+    uk: string;
+  };
+  sortOrder?: number;
 }
 
 export interface EngagementTier {
+  id?: string;
   number: string;
   title: {
     en: string;
@@ -84,4 +106,87 @@ export interface EngagementTier {
     en: string[];
     uk: string[];
   };
+  sortOrder?: number;
+}
+
+export interface CallAgenda {
+  id: string;
+  title: string;
+  description: string;
+  durationMinutes: number;
+  isActive: boolean;
+  sortOrder: number;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export interface BookingSettings {
+  availableSlots: string[];
+  blockedDates: string[];
+  defaultTimezone: string;
+  allowWeekends: boolean;
+  slotBannerText: string;
+  updatedAt?: unknown;
+}
+
+export interface PrincipleItem {
+  titleEn: string;
+  titleUk: string;
+  descEn: string;
+  descUk: string;
+}
+
+export interface ProfileContent {
+  heroYears: string;
+  heroCertCount: string;
+  aboutHeadlineEn: string;
+  aboutHeadlineUk: string;
+  aboutLeadEn: string;
+  aboutLeadUk: string;
+  principles: PrincipleItem[];
+  updatedAt?: unknown;
+}
+
+export type BookingStatus = 'pending' | 'confirmed' | 'completed' | 'cancelled';
+
+export interface BookingRecord {
+  id: string;
+  referenceCode: string;
+  clientName: string;
+  clientEmail: string;
+  company: string;
+  environment: string;
+  agendaId: string;
+  agendaTitle: string;
+  date: string;
+  time: string;
+  timezone: string;
+  notes: string;
+  status: BookingStatus;
+  adminNotes: string;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export interface BookedSlot {
+  id: string;
+  date: string;
+  time: string;
+  createdAt?: unknown;
+}
+
+export type InquiryStatus = 'new' | 'replied' | 'archived';
+
+export interface InquiryRecord {
+  id: string;
+  referenceCode: string;
+  name: string;
+  email: string;
+  deployment: string;
+  scope: string;
+  message: string;
+  status: InquiryStatus;
+  adminNotes: string;
+  createdAt?: unknown;
+  updatedAt?: unknown;
 }

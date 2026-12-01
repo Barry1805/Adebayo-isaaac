@@ -10,7 +10,7 @@ import {
   ChevronDown,
   ChevronUp
 } from 'lucide-react';
-import { CAPABILITY_PILLARS, TYPICAL_STARTING_POINTS } from '../data/content.ts';
+import { useSiteData } from '../context/SiteDataContext.tsx';
 import { Language } from '../types/index.ts';
 
 interface ExpertiseProps {
@@ -19,6 +19,7 @@ interface ExpertiseProps {
 
 export const Expertise: React.FC<ExpertiseProps> = ({ lang }) => {
   const isEn = lang === 'en';
+  const { pillars, startingPoints } = useSiteData();
   const [expandedStartingPoint, setExpandedStartingPoint] = useState<string | null>('jsm-portals');
 
   const pillarIcons = [
@@ -49,15 +50,15 @@ export const Expertise: React.FC<ExpertiseProps> = ({ lang }) => {
 
         {/* 4 Core Capability Pillars Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-16">
-          {CAPABILITY_PILLARS.map((pillar, idx) => (
+          {pillars.map((pillar, idx) => (
             <div
-              key={pillar.number}
+              key={pillar.id || pillar.number}
               className="flex flex-col h-full p-6 sm:p-8 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-white/92 dark:bg-[#15171e]/90 hover:border-neutral-300 dark:hover:border-neutral-700 transition-colors"
             >
               <div className="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-neutral-100 dark:border-neutral-800">
                 <div className="flex items-center gap-3">
                   <div className="p-2 rounded bg-neutral-50 dark:bg-neutral-800/80 border border-neutral-200 dark:border-neutral-700">
-                    {pillarIcons[idx]}
+                    {pillarIcons[idx % pillarIcons.length]}
                   </div>
                   <span className="text-xs font-mono text-neutral-400">PILLAR {pillar.number}</span>
                 </div>
@@ -101,7 +102,7 @@ export const Expertise: React.FC<ExpertiseProps> = ({ lang }) => {
           </div>
 
           <div className="space-y-3">
-            {TYPICAL_STARTING_POINTS.map((sp) => {
+            {startingPoints.map((sp) => {
               const isExpanded = expandedStartingPoint === sp.id;
               return (
                 <div

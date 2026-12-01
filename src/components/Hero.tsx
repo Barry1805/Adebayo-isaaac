@@ -1,5 +1,6 @@
 import React from 'react';
 import { ArrowDown, ArrowUpRight, ShieldCheck, Layers, Award, Terminal, Calendar, MessageSquare } from 'lucide-react';
+import { useSiteData } from '../context/SiteDataContext.tsx';
 import { Language } from '../types/index.ts';
 
 interface HeroProps {
@@ -10,6 +11,7 @@ interface HeroProps {
 
 export const Hero: React.FC<HeroProps> = ({ lang, onOpenContact, onOpenBooking }) => {
   const isEn = lang === 'en';
+  const { profileContent } = useSiteData();
 
   return (
     <section id="top" className="pt-24 pb-12 sm:pt-28 sm:pb-16 md:pt-36 md:pb-20 border-b border-neutral-200 dark:border-neutral-800">
@@ -94,7 +96,7 @@ export const Hero: React.FC<HeroProps> = ({ lang, onOpenContact, onOpenBooking }
             </div>
             <div>
               <div className="text-xl sm:text-2xl lg:text-3xl font-mono font-semibold text-neutral-900 dark:text-neutral-100 tabular-nums">
-                6+
+                {profileContent.heroYears}
               </div>
               <div className="text-[11px] sm:text-xs text-neutral-500 dark:text-neutral-400 mt-1">
                 {isEn ? 'years of hands-on delivery' : 'років практичної реалізації'}
@@ -109,7 +111,7 @@ export const Hero: React.FC<HeroProps> = ({ lang, onOpenContact, onOpenBooking }
             </div>
             <div>
               <div className="text-xl sm:text-2xl lg:text-3xl font-mono font-semibold text-neutral-900 dark:text-neutral-100 tabular-nums">
-                4
+                {profileContent.heroCertCount}
               </div>
               <div className="text-[11px] sm:text-xs text-neutral-500 dark:text-neutral-400 mt-1">
                 {isEn ? 'Atlassian certifications' : 'сертифікацій Atlassian'}

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { ArrowUpRight, CheckCircle, X, Shield, ArrowRight } from 'lucide-react';
-import { CASE_STUDIES } from '../data/content.ts';
+import { ArrowUpRight, CheckCircle, X, ArrowRight } from 'lucide-react';
+import { useSiteData } from '../context/SiteDataContext.tsx';
 import { CaseStudy, Language } from '../types/index.ts';
 
 interface CaseStudiesProps {
@@ -10,6 +10,7 @@ interface CaseStudiesProps {
 
 export const CaseStudies: React.FC<CaseStudiesProps> = ({ lang, onOpenContact }) => {
   const isEn = lang === 'en';
+  const { caseStudies } = useSiteData();
   const [activeFilter, setActiveFilter] = useState<string>('all');
   const [selectedCase, setSelectedCase] = useState<CaseStudy | null>(null);
 
@@ -21,8 +22,8 @@ export const CaseStudies: React.FC<CaseStudiesProps> = ({ lang, onOpenContact })
   ];
 
   const filteredCases = activeFilter === 'all'
-    ? CASE_STUDIES
-    : CASE_STUDIES.filter(cs => cs.category === activeFilter);
+    ? caseStudies
+    : caseStudies.filter(cs => cs.category === activeFilter);
 
   return (
     <section id="work" className="py-16 md:py-24 border-b border-neutral-200/80 dark:border-neutral-800/80 bg-transparent">

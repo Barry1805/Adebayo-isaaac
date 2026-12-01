@@ -1,12 +1,13 @@
 import React from 'react';
-import { ArrowUp } from 'lucide-react';
+import { ArrowUp, Lock } from 'lucide-react';
 import { Language } from '../types/index.ts';
 
 interface FooterProps {
   lang: Language;
+  onOpenAdmin?: () => void;
 }
 
-export const Footer: React.FC<FooterProps> = ({ lang }) => {
+export const Footer: React.FC<FooterProps> = ({ lang, onOpenAdmin }) => {
   const isEn = lang === 'en';
 
   const scrollToTop = () => {
@@ -47,6 +48,16 @@ export const Footer: React.FC<FooterProps> = ({ lang }) => {
           >
             LinkedIn
           </a>
+          {onOpenAdmin && (
+            <button
+              onClick={onOpenAdmin}
+              type="button"
+              className="inline-flex items-center gap-1 hover:text-neutral-900 dark:hover:text-white transition-colors cursor-pointer font-mono"
+            >
+              <Lock className="w-3 h-3" />
+              <span>Admin</span>
+            </button>
+          )}
           <button
             onClick={scrollToTop}
             type="button"

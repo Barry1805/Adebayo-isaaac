@@ -1,6 +1,6 @@
 import React from 'react';
 import { ArrowUpRight, CheckCircle2 } from 'lucide-react';
-import { ENGAGEMENT_TIERS } from '../data/content.ts';
+import { useSiteData } from '../context/SiteDataContext.tsx';
 import { Language } from '../types/index.ts';
 
 interface EngagementTiersProps {
@@ -10,6 +10,7 @@ interface EngagementTiersProps {
 
 export const EngagementTiers: React.FC<EngagementTiersProps> = ({ lang, onSelectTier }) => {
   const isEn = lang === 'en';
+  const { engagementTiers } = useSiteData();
 
   return (
     <section id="engagements" className="py-16 md:py-24 border-b border-neutral-200/80 dark:border-neutral-800/80 bg-transparent">
@@ -32,9 +33,9 @@ export const EngagementTiers: React.FC<EngagementTiersProps> = ({ lang, onSelect
 
         {/* 4 Tier Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 lg:gap-6">
-          {ENGAGEMENT_TIERS.map((tier) => (
+          {engagementTiers.map((tier) => (
             <div
-              key={tier.number}
+              key={tier.id || tier.number}
               className="h-full p-6 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-white/92 dark:bg-[#15171e]/90 hover:border-neutral-300 dark:hover:border-neutral-700 transition-all flex flex-col justify-between"
             >
               <div className="flex-1 flex flex-col">

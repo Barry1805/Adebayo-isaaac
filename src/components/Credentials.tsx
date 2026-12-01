@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ShieldCheck, ArrowUpRight, Check, ExternalLink, Award, Copy, CheckCheck } from 'lucide-react';
-import { CERTIFICATIONS } from '../data/content.ts';
-import { Certification, Language } from '../types/index.ts';
+import { useSiteData } from '../context/SiteDataContext.tsx';
+import { Language } from '../types/index.ts';
 
 interface CredentialsProps {
   lang: Language;
@@ -9,6 +9,7 @@ interface CredentialsProps {
 
 export const Credentials: React.FC<CredentialsProps> = ({ lang }) => {
   const isEn = lang === 'en';
+  const { certifications } = useSiteData();
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const handleCopyCode = (code: string) => {
@@ -50,7 +51,7 @@ export const Credentials: React.FC<CredentialsProps> = ({ lang }) => {
 
         {/* Certifications List */}
         <div className="border border-neutral-200 dark:border-neutral-800 rounded-lg bg-white/92 dark:bg-[#15171e]/92 overflow-hidden divide-y divide-neutral-200 dark:divide-neutral-800">
-          {CERTIFICATIONS.map((cert) => (
+          {certifications.map((cert) => (
             <div
               key={cert.id}
               className="p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-neutral-50/60 dark:hover:bg-[#1a1a1e] transition-colors"

@@ -17,11 +17,23 @@ import { About } from './components/About.tsx';
 import { Contact } from './components/Contact.tsx';
 import { Footer } from './components/Footer.tsx';
 import { BookingModal } from './components/BookingModal.tsx';
+import { AdminPage } from './components/AdminPage.tsx';
+import { ErrorBoundary } from './components/ErrorBoundary.tsx';
+import { SiteDataProvider } from './context/SiteDataContext.tsx';
 import { DeploymentType, Language } from './types/index.ts';
+
+function isAdminRouteActive(): boolean {
+  if (typeof window === 'undefined') return false;
+  return (
+    window.location.pathname.endsWith('/admin') ||
+    window.location.hash === '#admin'
+  );
+}
 
 export default function App() {
   const [lang, setLang] = useState<Language>('en');
   const [isDark, setIsDark] = useState<boolean>(true);
+  const [isAdminView, setIsAdminView] = useState<boolean>(() => isAdminRouteActive());
   
   // Booking modal state
   const [bookingOpen, setBookingOpen] = useState<boolean>(false);
@@ -31,6 +43,17 @@ export default function App() {
   const [contactScope, setContactScope] = useState<string>('');
   const [contactMessage, setContactMessage] = useState<string>('');
   const [contactDeployment, setContactDeployment] = useState<DeploymentType>('Cloud');
+
+  // Sync browser URL changes (/admin or #admin)
+  useEffect(() => {
+    const syncRoute = () => setIsAdminView(isAdminRouteActive());
+    window.addEventListener('popstate', syncRoute);
+    window.addEventListener('hashchange', syncRoute);
+    return () => {
+      window.removeEventListener('popstate', syncRoute);
+      window.removeEventListener('hashchange', syncRoute);
+    };
+  }, []);
 
   // Synchronize document theme class with isDark state
   useEffect(() => {
@@ -50,6 +73,18 @@ export default function App() {
 
   const handleToggleTheme = () => {
     setIsDark((prev) => !prev);
+  };
+
+  const handleOpenAdmin = () => {
+    setIsAdminView(true);
+    window.history.pushState({}, '', '/admin');
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  };
+
+  const handleBackToSite = () => {
+    setIsAdminView(false);
+    window.history.pushState({}, '', '/');
+    window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
   const handleOpenBooking = (topic?: string) => {
@@ -97,82 +132,95 @@ export default function App() {
   };
 
   return (
-    <div className="relative min-h-screen flex flex-col font-sans">
-      {/* Live 3D Architectural Lattice & Systems Mesh Background */}
-      <Background3D isDark={isDark} />
-
-      <div className="relative z-10 min-h-screen flex flex-col">
-        {/* Top Bar Header */}
-        <Header
-          lang={lang}
-          onToggleLang={handleToggleLang}
-          isDark={isDark}
-          onToggleTheme={handleToggleTheme}
-          onOpenContact={handleOpenContact}
-          onOpenBooking={() => handleOpenBooking()}
-        />
-
-        {/* Main Content Sections — Ordered for Narrative & Nav Alignment */}
-        <main className="flex-1">
-          <Hero
-            lang={lang}
-            onOpenContact={() => handleOpenContact()}
-            onOpenBooking={() => handleOpenBooking()}
+    <ErrorBoundary>
+      <SiteDataProvider>
+        {isAdminView ? (
+          <AdminPage
+            isDark={isDark}
+            onToggleTheme={handleToggleTheme}
+            onBackToSite={handleBackToSite}
           />
+        ) : (
+          <div className="relative min-h-screen flex flex-col font-sans">
+            {/* Live 3D Architectural Lattice & Systems Mesh Background */}
+            <Background3D isDark={isDark} />
 
-          <InteractiveModel
-            lang={lang}
-          />
+            <div className="relative z-10 min-h-screen flex flex-col">
+              {/* Top Bar Header */}
+              <Header
+                lang={lang}
+                onToggleLang={handleToggleLang}
+                isDark={isDark}
+                onToggleTheme={handleToggleTheme}
+                onOpenContact={handleOpenContact}
+                onOpenBooking={() => handleOpenBooking()}
+              />
 
-          <CaseStudies
-            lang={lang}
-            onOpenContact={handleOpenContact}
-          />
+              {/* Main Content Sections — Ordered for Narrative & Nav Alignment */}
+              <main className="flex-1">
+                <Hero
+                  lang={lang}
+                  onOpenContact={() => handleOpenContact()}
+                  onOpenBooking={() => handleOpenBooking()}
+                />
 
-          <Expertise
-            lang={lang}
-          />
+                <InteractiveModel
+                  lang={lang}
+                />
 
-          <EngagementTiers
-            lang={lang}
-            onSelectTier={handleSelectTier}
-          />
+                <CaseStudies
+                  lang={lang}
+                  onOpenContact={handleOpenContact}
+                />
 
-          <Credentials
-            lang={lang}
-          />
+                <Expertise
+                  lang={lang}
+                />
 
-          <AssessmentTool
-            lang={lang}
-            onApplyAssessmentToContact={handleApplyAssessmentToContact}
-          />
+                <EngagementTiers
+                  lang={lang}
+                  onSelectTier={handleSelectTier}
+                />
 
-          <About
-            lang={lang}
-          />
+                <Credentials
+                  lang={lang}
+                />
 
-          <Contact
-            lang={lang}
-            prefilledScope={contactScope}
-            prefilledMessage={contactMessage}
-            prefilledDeployment={contactDeployment}
-            onOpenBooking={() => handleOpenBooking()}
-          />
-        </main>
+                <AssessmentTool
+                  lang={lang}
+                  onApplyAssessmentToContact={handleApplyAssessmentToContact}
+                />
 
-        {/* Footer */}
-        <Footer
-          lang={lang}
-        />
-      </div>
+                <About
+                  lang={lang}
+                />
 
-      {/* Interactive Discovery Call Booking Modal */}
-      <BookingModal
-        isOpen={bookingOpen}
-        onClose={handleCloseBooking}
-        lang={lang}
-        initialTopic={bookingTopic}
-      />
-    </div>
+                <Contact
+                  lang={lang}
+                  prefilledScope={contactScope}
+                  prefilledMessage={contactMessage}
+                  prefilledDeployment={contactDeployment}
+                  onOpenBooking={() => handleOpenBooking()}
+                />
+              </main>
+
+              {/* Footer */}
+              <Footer
+                lang={lang}
+                onOpenAdmin={handleOpenAdmin}
+              />
+            </div>
+
+            {/* Interactive Discovery Call Booking Modal */}
+            <BookingModal
+              isOpen={bookingOpen}
+              onClose={handleCloseBooking}
+              lang={lang}
+              initialTopic={bookingTopic}
+            />
+          </div>
+        )}
+      </SiteDataProvider>
+    </ErrorBoundary>
   );
 }

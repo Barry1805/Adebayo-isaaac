@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { 
   Calendar as CalendarIcon, 
   Clock, 
@@ -11,11 +11,11 @@ import {
   CalendarCheck, 
   ExternalLink, 
   Download,
-  ShieldCheck,
   User,
   Mail,
   Building2
 } from 'lucide-react';
+import { useSiteData } from '../context/SiteDataContext.tsx';
 import { Language } from '../types/index.ts';
 
 interface BookingModalProps {
@@ -25,6 +25,13 @@ interface BookingModalProps {
   initialTopic?: string;
 }
 
+function formatIsoDate(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
 export const BookingModal: React.FC<BookingModalProps> = ({
   isOpen,
   onClose,
@@ -32,6 +39,12 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   initialTopic,
 }) => {
   const isEn = lang === 'en';
+  const { callAgendas, bookingSettings, bookedSlots, submitBooking } = useSiteData();
+
+  const activeAgendas = useMemo(
+    () => callAgendas.filter((a) => a.isActive),
+    [callAgendas]
+  );
 
   // Booking steps: 1 = Date & Time, 2 = Details, 3 = Confirmed
   const [step, setStep] = useState<1 | 2 | 3>(1);
@@ -40,29 +53,42 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   const today = new Date();
   const [currentMonth, setCurrentMonth] = useState<Date>(new Date(today.getFullYear(), today.getMonth(), 1));
   const [selectedDate, setSelectedDate] = useState<Date>(() => {
-    // default to next business day
     const next = new Date(today);
     next.setDate(next.getDate() + (next.getDay() === 5 ? 3 : next.getDay() === 6 ? 2 : 1));
     return next;
   });
 
-  const [selectedTime, setSelectedTime] = useState<string>('14:00');
-  const [timezone, setTimezone] = useState<string>('UTC (GMT+0)');
+  const [selectedTime, setSelectedTime] = useState<string>(
+    bookingSettings.availableSlots[0] || '14:00'
+  );
+  const [timezone, setTimezone] = useState<string>(bookingSettings.defaultTimezone || 'UTC (GMT+0)');
 
   // Form Details
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [company, setCompany] = useState('');
-  const [callTopic, setCallTopic] = useState(initialTopic || 'Architecture & Health Discovery');
+  const [callTopic, setCallTopic] = useState(
+    initialTopic || activeAgendas[0]?.title || 'Architecture & Health Discovery'
+  );
   const [environment, setEnvironment] = useState('Atlassian Cloud');
   const [notes, setNotes] = useState('');
   const [bookingRef, setBookingRef] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (bookingSettings.defaultTimezone) {
+      setTimezone(bookingSettings.defaultTimezone);
+    }
+  }, [bookingSettings.defaultTimezone]);
 
   useEffect(() => {
     if (initialTopic) {
       setCallTopic(initialTopic);
+    } else if (activeAgendas.length > 0 && !activeAgendas.some((a) => a.title === callTopic)) {
+      setCallTopic(activeAgendas[0].title);
     }
-  }, [initialTopic]);
+  }, [initialTopic, activeAgendas, callTopic]);
 
   // Handle ESC key
   useEffect(() => {
@@ -71,16 +97,37 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     };
     if (isOpen) {
       window.addEventListener('keydown', handleKeyDown);
+    } else {
+      setSubmitError(null);
+      if (step === 3) {
+        setStep(1);
+        setNotes('');
+      }
     }
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
+  }, [isOpen, onClose, step]);
+
+  const selectedDateIso = formatIsoDate(selectedDate);
+  const bookedTimesForSelectedDate = useMemo(
+    () => new Set(bookedSlots.filter((s) => s.date === selectedDateIso).map((s) => s.time)),
+    [bookedSlots, selectedDateIso]
+  );
+
+  const timeSlots = bookingSettings.availableSlots.length > 0
+    ? bookingSettings.availableSlots
+    : ['09:30', '10:30', '11:30', '14:00', '15:00', '16:00', '17:00'];
+
+  useEffect(() => {
+    if (bookedTimesForSelectedDate.has(selectedTime) || !timeSlots.includes(selectedTime)) {
+      const nextFree = timeSlots.find((t) => !bookedTimesForSelectedDate.has(t));
+      if (nextFree) setSelectedTime(nextFree);
+    }
+  }, [bookedTimesForSelectedDate, selectedTime, timeSlots]);
+
+  const selectedAgenda = activeAgendas.find((a) => a.title === callTopic);
+  const durationMinutes = selectedAgenda?.durationMinutes || 30;
 
   if (!isOpen) return null;
-
-  // Available time slots
-  const timeSlots = [
-    '09:30', '10:30', '11:30', '14:00', '15:00', '16:00', '17:00'
-  ];
 
   // Calendar generation helpers
   const year = currentMonth.getFullYear();
@@ -105,9 +152,15 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     setSelectedDate(dObj);
   };
 
-  const isWeekend = (d: number) => {
-    const dayOfWeek = new Date(year, month, d).getDay();
-    return dayOfWeek === 0 || dayOfWeek === 6;
+  const isDayDisabled = (d: number) => {
+    const dObj = new Date(year, month, d);
+    const dayOfWeek = dObj.getDay();
+    const weekendDisabled = !bookingSettings.allowWeekends && (dayOfWeek === 0 || dayOfWeek === 6);
+    const dateIso = formatIsoDate(dObj);
+    const isBlocked = bookingSettings.blockedDates.includes(dateIso);
+    const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    const isPast = dObj < todayStart;
+    return weekendDisabled || isBlocked || isPast;
   };
 
   const isSelected = (d: number) => {
@@ -118,11 +171,36 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     );
   };
 
-  const handleConfirmBooking = (e: React.FormEvent) => {
+  const handleConfirmBooking = async (e: React.FormEvent) => {
     e.preventDefault();
-    const ref = `DISC-${Math.floor(100000 + Math.random() * 900000)}`;
-    setBookingRef(ref);
-    setStep(3);
+    if (isSubmitting) return;
+    setSubmitError(null);
+    setIsSubmitting(true);
+
+    try {
+      const ref = await submitBooking({
+        clientName: name,
+        clientEmail: email,
+        company,
+        environment,
+        agendaId: selectedAgenda?.id || '',
+        agendaTitle: callTopic,
+        date: selectedDateIso,
+        time: selectedTime,
+        timezone,
+        notes,
+      });
+      setBookingRef(ref);
+      setStep(3);
+    } catch {
+      setSubmitError(
+        isEn
+          ? 'This slot could not be reserved (it may have just been booked). Please select another time slot or try again.'
+          : 'Не вдалося забронювати цей слот (можливо, його щойно зайняли). Будь ласка, оберіть інший час.'
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   // Google Calendar Link generator
@@ -148,7 +226,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       `DESCRIPTION:Atlassian Systems & Architecture Discovery Call with Isaac Adebayo. Ref: ${bookingRef}`,
       `LOCATION:Google Meet Video Conference`,
       `DTSTART:${selectedDate.toISOString().substring(0, 10).replace(/-/g, '')}T${selectedTime.replace(':', '')}00Z`,
-      `DTEND:${selectedDate.toISOString().substring(0, 10).replace(/-/g, '')}T${(parseInt(selectedTime.split(':')[0]) + 1).toString().padStart(2, '0')}${selectedTime.split(':')[1]}00Z`,
+      `DTEND:${selectedDate.toISOString().substring(0, 10).replace(/-/g, '')}T${(parseInt(selectedTime.split(':')[0], 10) + 1).toString().padStart(2, '0')}${selectedTime.split(':')[1]}00Z`,
       'STATUS:CONFIRMED',
       'END:VEVENT',
       'END:VCALENDAR'
@@ -181,7 +259,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
               <h3 className="text-sm sm:text-base font-semibold text-neutral-900 dark:text-neutral-100 flex flex-wrap items-center gap-2">
                 <span>{isEn ? 'Book a Discovery Call' : 'Забронювати консультацію'}</span>
                 <span className="text-[11px] font-mono text-emerald-600 dark:text-emerald-400 font-normal px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/40">
-                  {isEn ? '30 Min · Video' : '30 хв · Відео'}
+                  {isEn ? `${durationMinutes} Min · Video` : `${durationMinutes} хв · Відео`}
                 </span>
               </h3>
               <p className="text-xs text-neutral-500">
@@ -207,7 +285,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3.5 rounded-lg bg-neutral-50 dark:bg-neutral-900/70 border border-neutral-200 dark:border-neutral-800 text-xs">
                 <div className="flex items-center gap-2 text-neutral-700 dark:text-neutral-300">
                   <Clock className="w-4 h-4 text-blue-500 shrink-0" />
-                  <span>30 minutes duration</span>
+                  <span>{durationMinutes} minutes duration</span>
                 </div>
                 <div className="flex items-center gap-2 text-neutral-700 dark:text-neutral-300">
                   <Video className="w-4 h-4 text-emerald-500 shrink-0" />
@@ -274,19 +352,19 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     {/* Month Days */}
                     {Array.from({ length: daysInMonth }).map((_, i) => {
                       const dayNum = i + 1;
-                      const weekend = isWeekend(dayNum);
+                      const disabled = isDayDisabled(dayNum);
                       const selected = isSelected(dayNum);
 
                       return (
                         <button
                           key={dayNum}
                           type="button"
-                          disabled={weekend}
+                          disabled={disabled}
                           onClick={() => handleDateSelect(dayNum)}
                           className={`h-8 rounded flex items-center justify-center font-mono transition-all text-xs ${
                             selected
                               ? 'bg-blue-600 text-white font-semibold shadow-xs'
-                              : weekend
+                              : disabled
                               ? 'text-neutral-300 dark:text-neutral-700 cursor-not-allowed'
                               : 'text-neutral-800 dark:text-neutral-200 hover:bg-blue-50 dark:hover:bg-neutral-800 hover:text-blue-600 dark:hover:text-blue-400 font-medium'
                           }`}
@@ -307,20 +385,28 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 
                   <div className="space-y-1.5 max-h-56 overflow-y-auto pr-1">
                     {timeSlots.map((slot) => {
-                      const isTimeActive = selectedTime === slot;
+                      const isBooked = bookedTimesForSelectedDate.has(slot);
+                      const isTimeActive = selectedTime === slot && !isBooked;
                       return (
                         <button
                           key={slot}
                           type="button"
+                          disabled={isBooked}
                           onClick={() => setSelectedTime(slot)}
                           className={`w-full py-2 px-3 rounded text-xs font-mono font-medium flex items-center justify-between border transition-all ${
-                            isTimeActive
+                            isBooked
+                              ? 'border-neutral-200 dark:border-neutral-800 text-neutral-400 dark:text-neutral-600 bg-neutral-100/60 dark:bg-neutral-900/40 cursor-not-allowed line-through'
+                              : isTimeActive
                               ? 'border-blue-600 dark:border-blue-500 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 ring-1 ring-blue-500'
                               : 'border-neutral-200 dark:border-neutral-800 hover:border-neutral-300 dark:hover:border-neutral-700 text-neutral-700 dark:text-neutral-300 bg-neutral-50/50 dark:bg-[#141417]'
                           }`}
                         >
                           <span>{slot}</span>
-                          {isTimeActive && <CheckCircle2 className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />}
+                          {isBooked ? (
+                            <span className="text-[10px] no-underline uppercase">{isEn ? 'Booked' : 'Зайнято'}</span>
+                          ) : (
+                            isTimeActive && <CheckCircle2 className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+                          )}
                         </button>
                       );
                     })}
@@ -370,7 +456,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   <span>·</span>
                   <span className="font-mono">{selectedTime} ({timezone})</span>
                 </div>
-                <span className="text-[11px] font-mono text-blue-600 dark:text-blue-400">30 MIN SESSION</span>
+                <span className="text-[11px] font-mono text-blue-600 dark:text-blue-400">{durationMinutes} MIN SESSION</span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -445,19 +531,27 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 
               <div>
                 <label className="block text-xs font-mono uppercase text-neutral-500 mb-1.5">
-                  {isEn ? 'Discovery Focus Area' : 'Головна тема консультації'}
+                  {isEn ? 'Discovery Focus Area (Call Agenda)' : 'Головна тема консультації'}
                 </label>
                 <select
                   value={callTopic}
                   onChange={(e) => setCallTopic(e.target.value)}
                   className="w-full px-3 py-2 text-sm rounded border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#121214] text-neutral-900 dark:text-neutral-100 focus:outline-hidden focus:border-blue-600"
                 >
-                  <option value="Architecture & Health Discovery">Architecture & Health Discovery (System audit)</option>
-                  <option value="JSM & ITSM Service Desk Overhaul">JSM & ITSM Service Desk Overhaul (SLAs, Queues)</option>
-                  <option value="Server to Cloud Migration Strategy">Server to Cloud Migration Strategy & Scoping</option>
-                  <option value="License Optimization & Cost Audit">License Optimization & Seat Reclamation</option>
-                  <option value="Custom Automation & Forge Scoping">Custom Automation & Forge App Scoping</option>
+                  {activeAgendas.map((agenda) => (
+                    <option key={agenda.id} value={agenda.title}>
+                      {agenda.title} ({agenda.durationMinutes} min)
+                    </option>
+                  ))}
+                  {!activeAgendas.some((a) => a.title === callTopic) && (
+                    <option value={callTopic}>{callTopic}</option>
+                  )}
                 </select>
+                {selectedAgenda?.description && (
+                  <p className="text-[11px] text-neutral-500 dark:text-neutral-400 mt-1.5 leading-normal">
+                    {selectedAgenda.description}
+                  </p>
+                )}
               </div>
 
               <div>
@@ -473,6 +567,12 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                 />
               </div>
 
+              {submitError && (
+                <div className="p-3 rounded border border-red-300 dark:border-red-800 bg-red-50 dark:bg-red-950/30 text-xs text-red-700 dark:text-red-300">
+                  {submitError}
+                </div>
+              )}
+
               <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3 pt-4 border-t border-neutral-200 dark:border-neutral-800">
                 <button
                   type="button"
@@ -483,9 +583,12 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                 </button>
                 <button
                   type="submit"
-                  className="w-full sm:w-auto px-6 py-2.5 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded transition-colors shadow-sm cursor-pointer"
+                  disabled={isSubmitting}
+                  className="w-full sm:w-auto px-6 py-2.5 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 rounded transition-colors shadow-sm cursor-pointer"
                 >
-                  {isEn ? 'Confirm & Book Discovery Call' : 'Підтвердити бронювання дзвінка'}
+                  {isSubmitting
+                    ? isEn ? 'Confirming Reservation...' : 'Бронювання...'
+                    : isEn ? 'Confirm & Book Discovery Call' : 'Підтвердити бронювання дзвінка'}
                 </button>
               </div>
             </form>

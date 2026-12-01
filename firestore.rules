@@ -1,0 +1,363 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Default Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Core Primitives & Identity Helpers
+    // -------------------------------------------------------------------------
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isBootstrappedAdmin() {
+      return isSignedIn()
+        && request.auth.token.email == 'moneyblaise120@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin()
+        || (isSignedIn()
+            && request.auth.token.email_verified == true
+            && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isNonEmptyString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isBoundedString(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    function isValidStringList(arr, maxItems) {
+      return arr is list && arr.size() <= maxItems && (arr.size() == 0 || arr[0] is string);
+    }
+
+    function isValidNonEmptyStringList(arr, maxItems) {
+      return arr is list && arr.size() >= 1 && arr.size() <= maxItems && arr[0] is string;
+    }
+
+    // -------------------------------------------------------------------------
+    // Entity Validation Blueprints
+    // -------------------------------------------------------------------------
+    function isValidCallAgenda(data) {
+      return data.keys().hasAll(['title', 'description', 'durationMinutes', 'isActive', 'sortOrder', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['title', 'description', 'durationMinutes', 'isActive', 'sortOrder', 'createdAt', 'updatedAt'])
+        && isNonEmptyString(data.title, 3, 140)
+        && isBoundedString(data.description, 400)
+        && data.durationMinutes is int && data.durationMinutes >= 15 && data.durationMinutes <= 120
+        && data.isActive is bool
+        && data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 999
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBookingSettings(data) {
+      return data.keys().hasAll(['availableSlots', 'blockedDates', 'defaultTimezone', 'allowWeekends', 'slotBannerText', 'updatedAt'])
+        && data.keys().hasOnly(['availableSlots', 'blockedDates', 'defaultTimezone', 'allowWeekends', 'slotBannerText', 'updatedAt'])
+        && isValidNonEmptyStringList(data.availableSlots, 24)
+        && isValidStringList(data.blockedDates, 100)
+        && isNonEmptyString(data.defaultTimezone, 2, 80)
+        && data.allowWeekends is bool
+        && isBoundedString(data.slotBannerText, 120)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProfileContent(data) {
+      return data.keys().hasAll(['heroYears', 'heroCertCount', 'aboutHeadlineEn', 'aboutHeadlineUk', 'aboutLeadEn', 'aboutLeadUk', 'principles', 'updatedAt'])
+        && data.keys().hasOnly(['heroYears', 'heroCertCount', 'aboutHeadlineEn', 'aboutHeadlineUk', 'aboutLeadEn', 'aboutLeadUk', 'principles', 'updatedAt'])
+        && isNonEmptyString(data.heroYears, 1, 20)
+        && isNonEmptyString(data.heroCertCount, 1, 20)
+        && isNonEmptyString(data.aboutHeadlineEn, 3, 180)
+        && isNonEmptyString(data.aboutHeadlineUk, 3, 180)
+        && isNonEmptyString(data.aboutLeadEn, 10, 800)
+        && isNonEmptyString(data.aboutLeadUk, 10, 800)
+        && data.principles is list && data.principles.size() >= 1 && data.principles.size() <= 6 && data.principles[0] is map
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBooking(data) {
+      return data.keys().hasAll(['referenceCode', 'clientName', 'clientEmail', 'company', 'environment', 'agendaId', 'agendaTitle', 'date', 'time', 'timezone', 'notes', 'status', 'adminNotes', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['referenceCode', 'clientName', 'clientEmail', 'company', 'environment', 'agendaId', 'agendaTitle', 'date', 'time', 'timezone', 'notes', 'status', 'adminNotes', 'createdAt', 'updatedAt'])
+        && isNonEmptyString(data.referenceCode, 3, 32) && data.referenceCode.matches('^[A-Z0-9-]+$')
+        && isNonEmptyString(data.clientName, 1, 120)
+        && isNonEmptyString(data.clientEmail, 3, 180)
+        && isBoundedString(data.company, 140)
+        && isNonEmptyString(data.environment, 2, 100)
+        && isBoundedString(data.agendaId, 128)
+        && isNonEmptyString(data.agendaTitle, 2, 160)
+        && isNonEmptyString(data.date, 8, 20)
+        && isNonEmptyString(data.time, 4, 10)
+        && isNonEmptyString(data.timezone, 2, 80)
+        && isBoundedString(data.notes, 2000)
+        && data.status in ['pending', 'confirmed', 'completed', 'cancelled']
+        && isBoundedString(data.adminNotes, 2000)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBookedSlot(data) {
+      return data.keys().hasAll(['date', 'time', 'createdAt'])
+        && data.keys().hasOnly(['date', 'time', 'createdAt'])
+        && isNonEmptyString(data.date, 8, 20)
+        && isNonEmptyString(data.time, 4, 10)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidInquiry(data) {
+      return data.keys().hasAll(['referenceCode', 'name', 'email', 'deployment', 'scope', 'message', 'status', 'adminNotes', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['referenceCode', 'name', 'email', 'deployment', 'scope', 'message', 'status', 'adminNotes', 'createdAt', 'updatedAt'])
+        && isNonEmptyString(data.referenceCode, 3, 32) && data.referenceCode.matches('^[A-Z0-9-]+$')
+        && isNonEmptyString(data.name, 1, 120)
+        && isNonEmptyString(data.email, 3, 180)
+        && isNonEmptyString(data.deployment, 2, 80)
+        && isBoundedString(data.scope, 160)
+        && isNonEmptyString(data.message, 10, 3000)
+        && data.status in ['new', 'replied', 'archived']
+        && isBoundedString(data.adminNotes, 2000)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCaseStudy(data) {
+      return data.keys().hasAll(['number', 'category', 'sectorEn', 'sectorUk', 'titleEn', 'titleUk', 'contextEn', 'contextUk', 'interventionEn', 'interventionUk', 'outcomeEn', 'outcomeUk', 'metricValue', 'metricLabelEn', 'metricLabelUk', 'highlightsEn', 'highlightsUk', 'tools', 'sortOrder', 'updatedAt'])
+        && data.keys().hasOnly(['number', 'category', 'sectorEn', 'sectorUk', 'titleEn', 'titleUk', 'contextEn', 'contextUk', 'interventionEn', 'interventionUk', 'outcomeEn', 'outcomeUk', 'metricValue', 'metricLabelEn', 'metricLabelUk', 'highlightsEn', 'highlightsUk', 'tools', 'sortOrder', 'updatedAt'])
+        && isNonEmptyString(data.number, 1, 10)
+        && data.category in ['security', 'itsm', 'multiclient', 'migration']
+        && isNonEmptyString(data.sectorEn, 2, 120)
+        && isNonEmptyString(data.sectorUk, 2, 120)
+        && isNonEmptyString(data.titleEn, 3, 220)
+        && isNonEmptyString(data.titleUk, 3, 220)
+        && isNonEmptyString(data.contextEn, 5, 1000)
+        && isNonEmptyString(data.contextUk, 5, 1000)
+        && isNonEmptyString(data.interventionEn, 5, 1000)
+        && isNonEmptyString(data.interventionUk, 5, 1000)
+        && isNonEmptyString(data.outcomeEn, 5, 1000)
+        && isNonEmptyString(data.outcomeUk, 5, 1000)
+        && isBoundedString(data.metricValue, 40)
+        && isBoundedString(data.metricLabelEn, 200)
+        && isBoundedString(data.metricLabelUk, 200)
+        && isValidStringList(data.highlightsEn, 10)
+        && isValidStringList(data.highlightsUk, 10)
+        && isValidStringList(data.tools, 12)
+        && data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 999
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCertification(data) {
+      return data.keys().hasAll(['number', 'title', 'code', 'verifyUrl', 'issuedBy', 'skills', 'sortOrder', 'updatedAt'])
+        && data.keys().hasOnly(['number', 'title', 'code', 'verifyUrl', 'issuedBy', 'skills', 'sortOrder', 'updatedAt'])
+        && isNonEmptyString(data.number, 1, 10)
+        && isNonEmptyString(data.title, 3, 200)
+        && isBoundedString(data.code, 40)
+        && isBoundedString(data.verifyUrl, 400)
+        && isNonEmptyString(data.issuedBy, 2, 120)
+        && isValidStringList(data.skills, 10)
+        && data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 999
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPillar(data) {
+      return data.keys().hasAll(['number', 'titleEn', 'titleUk', 'descriptionEn', 'descriptionUk', 'itemsEn', 'itemsUk', 'sortOrder', 'updatedAt'])
+        && data.keys().hasOnly(['number', 'titleEn', 'titleUk', 'descriptionEn', 'descriptionUk', 'itemsEn', 'itemsUk', 'sortOrder', 'updatedAt'])
+        && isNonEmptyString(data.number, 1, 10)
+        && isNonEmptyString(data.titleEn, 3, 180)
+        && isNonEmptyString(data.titleUk, 3, 180)
+        && isNonEmptyString(data.descriptionEn, 5, 600)
+        && isNonEmptyString(data.descriptionUk, 5, 600)
+        && isValidStringList(data.itemsEn, 10)
+        && isValidStringList(data.itemsUk, 10)
+        && data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 999
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStartingPoint(data) {
+      return data.keys().hasAll(['titleEn', 'titleUk', 'descriptionEn', 'descriptionUk', 'remedyEn', 'remedyUk', 'sortOrder', 'updatedAt'])
+        && data.keys().hasOnly(['titleEn', 'titleUk', 'descriptionEn', 'descriptionUk', 'remedyEn', 'remedyUk', 'sortOrder', 'updatedAt'])
+        && isNonEmptyString(data.titleEn, 3, 200)
+        && isNonEmptyString(data.titleUk, 3, 200)
+        && isNonEmptyString(data.descriptionEn, 5, 800)
+        && isNonEmptyString(data.descriptionUk, 5, 800)
+        && isNonEmptyString(data.remedyEn, 5, 800)
+        && isNonEmptyString(data.remedyUk, 5, 800)
+        && data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 999
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidEngagementTier(data) {
+      return data.keys().hasAll(['number', 'titleEn', 'titleUk', 'descriptionEn', 'descriptionUk', 'idealForEn', 'idealForUk', 'deliverablesEn', 'deliverablesUk', 'sortOrder', 'updatedAt'])
+        && data.keys().hasOnly(['number', 'titleEn', 'titleUk', 'descriptionEn', 'descriptionUk', 'idealForEn', 'idealForUk', 'deliverablesEn', 'deliverablesUk', 'sortOrder', 'updatedAt'])
+        && isNonEmptyString(data.number, 1, 10)
+        && isNonEmptyString(data.titleEn, 3, 160)
+        && isNonEmptyString(data.titleUk, 3, 160)
+        && isNonEmptyString(data.descriptionEn, 5, 600)
+        && isNonEmptyString(data.descriptionUk, 5, 600)
+        && isBoundedString(data.idealForEn, 600)
+        && isBoundedString(data.idealForUk, 600)
+        && isValidStringList(data.deliverablesEn, 10)
+        && isValidStringList(data.deliverablesUk, 10)
+        && data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 999
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminRole(data) {
+      return data.keys().hasAll(['email', 'role', 'createdAt'])
+        && data.keys().hasOnly(['email', 'role', 'createdAt'])
+        && isNonEmptyString(data.email, 3, 180)
+        && data.role == 'admin'
+        && data.createdAt is timestamp;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection Match Blocks
+    // -------------------------------------------------------------------------
+
+    // Connection probe document
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // Admin role registry (bootstrapped owner only)
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && isBootstrappedAdmin();
+      allow list: if isBootstrappedAdmin();
+      allow create: if isValidId(uid) && isBootstrappedAdmin() && isValidAdminRole(incoming()) && incoming().createdAt == request.time;
+      allow update: if isValidId(uid) && isBootstrappedAdmin() && isValidAdminRole(incoming()) && incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(uid) && isBootstrappedAdmin();
+    }
+
+    // Call Agendas (Public read, Admin write)
+    match /callAgendas/{agendaId} {
+      allow get: if isValidId(agendaId);
+      allow list: if true;
+      allow create: if isValidId(agendaId) && isAdmin() && isValidCallAgenda(incoming())
+        && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(agendaId) && isAdmin() && isValidCallAgenda(incoming())
+        && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'durationMinutes', 'isActive', 'sortOrder', 'updatedAt']);
+      allow delete: if isValidId(agendaId) && isAdmin();
+    }
+
+    // Site Config: Booking availability & Profile copy (Public read, Admin write)
+    match /siteConfig/booking {
+      allow get: if true;
+      allow create: if isAdmin() && isValidBookingSettings(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidBookingSettings(incoming()) && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['availableSlots', 'blockedDates', 'defaultTimezone', 'allowWeekends', 'slotBannerText', 'updatedAt']);
+      allow delete: if isAdmin();
+    }
+
+    match /siteConfig/profile {
+      allow get: if true;
+      allow create: if isAdmin() && isValidProfileContent(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidProfileContent(incoming()) && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['heroYears', 'heroCertCount', 'aboutHeadlineEn', 'aboutHeadlineUk', 'aboutLeadEn', 'aboutLeadUk', 'principles', 'updatedAt']);
+      allow delete: if isAdmin();
+    }
+
+    // Discovery Call Bookings (Visitor create, Admin read/update/delete — PII protected)
+    match /bookings/{bookingId} {
+      allow get: if isValidId(bookingId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(bookingId) && isValidBooking(incoming())
+        && incoming().status == 'pending'
+        && incoming().adminNotes == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(bookingId) && isAdmin() && isValidBooking(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNotes', 'date', 'time', 'timezone', 'agendaId', 'agendaTitle', 'updatedAt']);
+      allow delete: if isValidId(bookingId) && isAdmin();
+    }
+
+    // Non-PII Booked Slot Locks (Public read & create, Admin delete)
+    match /bookedSlots/{slotId} {
+      allow get: if isValidId(slotId);
+      allow list: if true;
+      allow create: if isValidId(slotId) && isValidBookedSlot(incoming()) && incoming().createdAt == request.time;
+      allow delete: if isValidId(slotId) && isAdmin();
+    }
+
+    // Contact Brief Inquiries (Visitor create, Admin read/update/delete — PII protected)
+    match /inquiries/{inquiryId} {
+      allow get: if isValidId(inquiryId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(inquiryId) && isValidInquiry(incoming())
+        && incoming().status == 'new'
+        && incoming().adminNotes == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(inquiryId) && isAdmin() && isValidInquiry(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNotes', 'updatedAt']);
+      allow delete: if isValidId(inquiryId) && isAdmin();
+    }
+
+    // Portfolio Content Collections (Public read, Admin write)
+    match /caseStudies/{caseId} {
+      allow get: if isValidId(caseId);
+      allow list: if true;
+      allow create: if isValidId(caseId) && isAdmin() && isValidCaseStudy(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isValidId(caseId) && isAdmin() && isValidCaseStudy(incoming()) && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['number', 'category', 'sectorEn', 'sectorUk', 'titleEn', 'titleUk', 'contextEn', 'contextUk', 'interventionEn', 'interventionUk', 'outcomeEn', 'outcomeUk', 'metricValue', 'metricLabelEn', 'metricLabelUk', 'highlightsEn', 'highlightsUk', 'tools', 'sortOrder', 'updatedAt']);
+      allow delete: if isValidId(caseId) && isAdmin();
+    }
+
+    match /certifications/{certId} {
+      allow get: if isValidId(certId);
+      allow list: if true;
+      allow create: if isValidId(certId) && isAdmin() && isValidCertification(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isValidId(certId) && isAdmin() && isValidCertification(incoming()) && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['number', 'title', 'code', 'verifyUrl', 'issuedBy', 'skills', 'sortOrder', 'updatedAt']);
+      allow delete: if isValidId(certId) && isAdmin();
+    }
+
+    match /pillars/{pillarId} {
+      allow get: if isValidId(pillarId);
+      allow list: if true;
+      allow create: if isValidId(pillarId) && isAdmin() && isValidPillar(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isValidId(pillarId) && isAdmin() && isValidPillar(incoming()) && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['number', 'titleEn', 'titleUk', 'descriptionEn', 'descriptionUk', 'itemsEn', 'itemsUk', 'sortOrder', 'updatedAt']);
+      allow delete: if isValidId(pillarId) && isAdmin();
+    }
+
+    match /startingPoints/{pointId} {
+      allow get: if isValidId(pointId);
+      allow list: if true;
+      allow create: if isValidId(pointId) && isAdmin() && isValidStartingPoint(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isValidId(pointId) && isAdmin() && isValidStartingPoint(incoming()) && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['titleEn', 'titleUk', 'descriptionEn', 'descriptionUk', 'remedyEn', 'remedyUk', 'sortOrder', 'updatedAt']);
+      allow delete: if isValidId(pointId) && isAdmin();
+    }
+
+    match /engagementTiers/{tierId} {
+      allow get: if isValidId(tierId);
+      allow list: if true;
+      allow create: if isValidId(tierId) && isAdmin() && isValidEngagementTier(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isValidId(tierId) && isAdmin() && isValidEngagementTier(incoming()) && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['number', 'titleEn', 'titleUk', 'descriptionEn', 'descriptionUk', 'idealForEn', 'idealForUk', 'deliverablesEn', 'deliverablesUk', 'sortOrder', 'updatedAt']);
+      allow delete: if isValidId(tierId) && isAdmin();
+    }
+  }
+}

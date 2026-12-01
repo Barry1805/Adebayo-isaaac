@@ -1,0 +1,258 @@
+{
+  "entities": {
+    "CallAgenda": {
+      "title": "CallAgenda",
+      "description": "Discovery call focus area and agenda configuration displayed in the booking flow.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 3, "maxLength": 140 },
+        "description": { "type": "string", "maxLength": 400 },
+        "durationMinutes": { "type": "integer" },
+        "isActive": { "type": "boolean" },
+        "sortOrder": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "description", "durationMinutes", "isActive", "sortOrder", "createdAt", "updatedAt"]
+    },
+    "BookingSettings": {
+      "title": "BookingSettings",
+      "description": "Discovery call scheduling time slots, blocked dates, and availability settings.",
+      "type": "object",
+      "properties": {
+        "availableSlots": { "type": "array" },
+        "blockedDates": { "type": "array" },
+        "defaultTimezone": { "type": "string", "maxLength": 80 },
+        "allowWeekends": { "type": "boolean" },
+        "slotBannerText": { "type": "string", "maxLength": 120 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["availableSlots", "blockedDates", "defaultTimezone", "allowWeekends", "slotBannerText", "updatedAt"]
+    },
+    "ProfileContent": {
+      "title": "ProfileContent",
+      "description": "Editable Hero metrics, About headline, bio, and operating principles.",
+      "type": "object",
+      "properties": {
+        "heroYears": { "type": "string", "maxLength": 20 },
+        "heroCertCount": { "type": "string", "maxLength": 20 },
+        "aboutHeadlineEn": { "type": "string", "maxLength": 180 },
+        "aboutHeadlineUk": { "type": "string", "maxLength": 180 },
+        "aboutLeadEn": { "type": "string", "maxLength": 800 },
+        "aboutLeadUk": { "type": "string", "maxLength": 800 },
+        "principles": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["heroYears", "heroCertCount", "aboutHeadlineEn", "aboutHeadlineUk", "aboutLeadEn", "aboutLeadUk", "principles", "updatedAt"]
+    },
+    "Booking": {
+      "title": "Booking",
+      "description": "Client discovery call reservation submitted through the booking calendar modal.",
+      "type": "object",
+      "properties": {
+        "referenceCode": { "type": "string", "maxLength": 32, "pattern": "^[A-Z0-9-]+$" },
+        "clientName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "clientEmail": { "type": "string", "minLength": 3, "maxLength": 180 },
+        "company": { "type": "string", "maxLength": 140 },
+        "environment": { "type": "string", "maxLength": 100 },
+        "agendaId": { "type": "string", "maxLength": 128 },
+        "agendaTitle": { "type": "string", "maxLength": 160 },
+        "date": { "type": "string", "maxLength": 20 },
+        "time": { "type": "string", "maxLength": 10 },
+        "timezone": { "type": "string", "maxLength": 80 },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "status": { "type": "string", "enum": ["pending", "confirmed", "completed", "cancelled"] },
+        "adminNotes": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["referenceCode", "clientName", "clientEmail", "company", "environment", "agendaId", "agendaTitle", "date", "time", "timezone", "notes", "status", "adminNotes", "createdAt", "updatedAt"]
+    },
+    "BookedSlot": {
+      "title": "BookedSlot",
+      "description": "Non-PII reservation lock marking a date and time slot as occupied.",
+      "type": "object",
+      "properties": {
+        "date": { "type": "string", "maxLength": 20 },
+        "time": { "type": "string", "maxLength": 10 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["date", "time", "createdAt"]
+    },
+    "Inquiry": {
+      "title": "Inquiry",
+      "description": "Written architecture brief submitted through the Contact form.",
+      "type": "object",
+      "properties": {
+        "referenceCode": { "type": "string", "maxLength": 32, "pattern": "^[A-Z0-9-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 180 },
+        "deployment": { "type": "string", "maxLength": 80 },
+        "scope": { "type": "string", "maxLength": 160 },
+        "message": { "type": "string", "minLength": 10, "maxLength": 3000 },
+        "status": { "type": "string", "enum": ["new", "replied", "archived"] },
+        "adminNotes": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["referenceCode", "name", "email", "deployment", "scope", "message", "status", "adminNotes", "createdAt", "updatedAt"]
+    },
+    "CaseStudyDoc": {
+      "title": "CaseStudyDoc",
+      "description": "Selected Work & Experience anonymized engagement record.",
+      "type": "object",
+      "properties": {
+        "number": { "type": "string", "maxLength": 10 },
+        "category": { "type": "string", "enum": ["security", "itsm", "multiclient", "migration"] },
+        "sectorEn": { "type": "string", "maxLength": 120 },
+        "sectorUk": { "type": "string", "maxLength": 120 },
+        "titleEn": { "type": "string", "maxLength": 220 },
+        "titleUk": { "type": "string", "maxLength": 220 },
+        "contextEn": { "type": "string", "maxLength": 1000 },
+        "contextUk": { "type": "string", "maxLength": 1000 },
+        "interventionEn": { "type": "string", "maxLength": 1000 },
+        "interventionUk": { "type": "string", "maxLength": 1000 },
+        "outcomeEn": { "type": "string", "maxLength": 1000 },
+        "outcomeUk": { "type": "string", "maxLength": 1000 },
+        "metricValue": { "type": "string", "maxLength": 40 },
+        "metricLabelEn": { "type": "string", "maxLength": 200 },
+        "metricLabelUk": { "type": "string", "maxLength": 200 },
+        "highlightsEn": { "type": "array" },
+        "highlightsUk": { "type": "array" },
+        "tools": { "type": "array" },
+        "sortOrder": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["number", "category", "sectorEn", "sectorUk", "titleEn", "titleUk", "contextEn", "contextUk", "interventionEn", "interventionUk", "outcomeEn", "outcomeUk", "metricValue", "metricLabelEn", "metricLabelUk", "highlightsEn", "highlightsUk", "tools", "sortOrder", "updatedAt"]
+    },
+    "CertificationDoc": {
+      "title": "CertificationDoc",
+      "description": "Official Atlassian certification displayed in Credentials.",
+      "type": "object",
+      "properties": {
+        "number": { "type": "string", "maxLength": 10 },
+        "title": { "type": "string", "maxLength": 200 },
+        "code": { "type": "string", "maxLength": 40 },
+        "verifyUrl": { "type": "string", "maxLength": 400 },
+        "issuedBy": { "type": "string", "maxLength": 120 },
+        "skills": { "type": "array" },
+        "sortOrder": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["number", "title", "code", "verifyUrl", "issuedBy", "skills", "sortOrder", "updatedAt"]
+    },
+    "CapabilityPillarDoc": {
+      "title": "CapabilityPillarDoc",
+      "description": "Core Expertise capability pillar.",
+      "type": "object",
+      "properties": {
+        "number": { "type": "string", "maxLength": 10 },
+        "titleEn": { "type": "string", "maxLength": 180 },
+        "titleUk": { "type": "string", "maxLength": 180 },
+        "descriptionEn": { "type": "string", "maxLength": 600 },
+        "descriptionUk": { "type": "string", "maxLength": 600 },
+        "itemsEn": { "type": "array" },
+        "itemsUk": { "type": "array" },
+        "sortOrder": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["number", "titleEn", "titleUk", "descriptionEn", "descriptionUk", "itemsEn", "itemsUk", "sortOrder", "updatedAt"]
+    },
+    "StartingPointDoc": {
+      "title": "StartingPointDoc",
+      "description": "Typical starting point symptom and architectural remedy.",
+      "type": "object",
+      "properties": {
+        "titleEn": { "type": "string", "maxLength": 200 },
+        "titleUk": { "type": "string", "maxLength": 200 },
+        "descriptionEn": { "type": "string", "maxLength": 800 },
+        "descriptionUk": { "type": "string", "maxLength": 800 },
+        "remedyEn": { "type": "string", "maxLength": 800 },
+        "remedyUk": { "type": "string", "maxLength": 800 },
+        "sortOrder": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["titleEn", "titleUk", "descriptionEn", "descriptionUk", "remedyEn", "remedyUk", "sortOrder", "updatedAt"]
+    },
+    "EngagementTierDoc": {
+      "title": "EngagementTierDoc",
+      "description": "Engagement model tier card.",
+      "type": "object",
+      "properties": {
+        "number": { "type": "string", "maxLength": 10 },
+        "titleEn": { "type": "string", "maxLength": 160 },
+        "titleUk": { "type": "string", "maxLength": 160 },
+        "descriptionEn": { "type": "string", "maxLength": 600 },
+        "descriptionUk": { "type": "string", "maxLength": 600 },
+        "idealForEn": { "type": "string", "maxLength": 600 },
+        "idealForUk": { "type": "string", "maxLength": 600 },
+        "deliverablesEn": { "type": "array" },
+        "deliverablesUk": { "type": "array" },
+        "sortOrder": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["number", "titleEn", "titleUk", "descriptionEn", "descriptionUk", "idealForEn", "idealForUk", "deliverablesEn", "deliverablesUk", "sortOrder", "updatedAt"]
+    },
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Authorized site administrator document keyed by UID.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "maxLength": 180 },
+        "role": { "type": "string", "enum": ["admin"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/callAgendas/{agendaId}": {
+      "schema": { "$ref": "#/entities/CallAgenda" },
+      "description": "Publicly readable call agendas managed by admin."
+    },
+    "/siteConfig/booking": {
+      "schema": { "$ref": "#/entities/BookingSettings" },
+      "description": "Booking availability, time slots, and blocked dates."
+    },
+    "/siteConfig/profile": {
+      "schema": { "$ref": "#/entities/ProfileContent" },
+      "description": "Hero metrics and About section editable copy."
+    },
+    "/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/Booking" },
+      "description": "Discovery call reservations with visitor PII isolated to admin."
+    },
+    "/bookedSlots/{slotId}": {
+      "schema": { "$ref": "#/entities/BookedSlot" },
+      "description": "Non-PII occupied date/time slot markers."
+    },
+    "/inquiries/{inquiryId}": {
+      "schema": { "$ref": "#/entities/Inquiry" },
+      "description": "Contact brief submissions with visitor PII isolated to admin."
+    },
+    "/caseStudies/{caseId}": {
+      "schema": { "$ref": "#/entities/CaseStudyDoc" },
+      "description": "Selected work case studies managed by admin."
+    },
+    "/certifications/{certId}": {
+      "schema": { "$ref": "#/entities/CertificationDoc" },
+      "description": "Atlassian certifications managed by admin."
+    },
+    "/pillars/{pillarId}": {
+      "schema": { "$ref": "#/entities/CapabilityPillarDoc" },
+      "description": "Expertise capability pillars managed by admin."
+    },
+    "/startingPoints/{pointId}": {
+      "schema": { "$ref": "#/entities/StartingPointDoc" },
+      "description": "Typical starting points managed by admin."
+    },
+    "/engagementTiers/{tierId}": {
+      "schema": { "$ref": "#/entities/EngagementTierDoc" },
+      "description": "Engagement model tiers managed by admin."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminRole" },
+      "description": "Admin role documents keyed by verified Firebase UID."
+    }
+  }
+}

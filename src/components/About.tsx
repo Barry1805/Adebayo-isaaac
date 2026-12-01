@@ -1,5 +1,6 @@
 import React from 'react';
-import { ShieldCheck, Compass, CheckCircle2, ExternalLink, Globe } from 'lucide-react';
+import { CheckCircle2, ExternalLink } from 'lucide-react';
+import { useSiteData } from '../context/SiteDataContext.tsx';
 import { Language } from '../types/index.ts';
 
 interface AboutProps {
@@ -8,33 +9,12 @@ interface AboutProps {
 
 export const About: React.FC<AboutProps> = ({ lang }) => {
   const isEn = lang === 'en';
+  const { profileContent } = useSiteData();
 
-  const principles = [
-    {
-      title: isEn ? 'Explicit constraints over sprawl' : 'Чіткі обмеження замість розростання',
-      desc: isEn
-        ? 'Disciplined boundaries keep platforms fast and legible.'
-        : 'Дисципліновані межі зберігають платформу швидкою та зрозумілою.'
-    },
-    {
-      title: isEn ? 'Ownership by your team' : 'Легка підтримка вашою командою',
-      desc: isEn
-        ? 'Every configuration ships with runbooks and decision records.'
-        : 'Кожне налаштування супроводжується інструкціями та журналом рішень (ADR).'
-    },
-    {
-      title: isEn ? 'Risk-mitigated change' : 'Керовані зміни без ризику',
-      desc: isEn
-        ? 'Changes are tested on staging replicas before production.'
-        : 'Зміни тестуються на тестових репліках до виходу в продакшн.'
-    },
-    {
-      title: isEn ? 'Clean data over band-aids' : 'Чисті дані замість тимчасових латок',
-      desc: isEn
-        ? 'Native Cloud and Automation first, light Forge where needed.'
-        : 'Спочатку нативний Cloud та автоматизація, легкий Forge там, де це справді потрібно.'
-    }
-  ];
+  const principles = profileContent.principles.map((p) => ({
+    title: isEn ? p.titleEn : (p.titleUk || p.titleEn),
+    desc: isEn ? p.descEn : (p.descUk || p.descEn),
+  }));
 
   return (
     <section id="about" className="py-16 md:py-24 border-b border-neutral-200/80 dark:border-neutral-800/80 bg-white/55 dark:bg-[#101218]/55">
@@ -46,7 +26,7 @@ export const About: React.FC<AboutProps> = ({ lang }) => {
             {isEn ? 'ABOUT & PHILOSOPHY' : 'ПРО МЕНЕ ТА ПІДХІД'}
           </div>
           <h2 className="text-2xl sm:text-3xl md:text-4xl font-semibold text-neutral-900 dark:text-neutral-100 tracking-tight">
-            {isEn ? 'Operable by your team, long after I leave.' : 'Керована вашою командою, навіть після завершення проєкту.'}
+            {isEn ? profileContent.aboutHeadlineEn : (profileContent.aboutHeadlineUk || profileContent.aboutHeadlineEn)}
           </h2>
         </div>
 
@@ -94,9 +74,7 @@ export const About: React.FC<AboutProps> = ({ lang }) => {
           {/* Detailed Narrative Bio */}
           <div className="md:col-span-7 lg:col-span-8 space-y-6 text-sm sm:text-base text-neutral-700 dark:text-neutral-300 leading-relaxed">
             <p className="text-base sm:text-lg font-medium text-neutral-900 dark:text-neutral-100 leading-normal">
-              {isEn
-                ? "I'm Isaac, an Atlassian systems & enterprise consultant. I've spent 6 years designing Jira, JSM, Confluence, Assets, and the wider Atlassian stack for organisations across Finance, Social Services, Transportation, and other enterprise industries — and I build every system so your own admins can run it without me."
-                : 'Я Ісаак, консультант із систем та корпоративної архітектури Atlassian. Я вже 6 років проєктую Jira, JSM, Confluence, Assets та інші продукти Atlassian для організацій у сферах фінансів, соціальних сервісів, транспорту та великого бізнесу — і будую кожну систему так, щоб ваші адміністратори могли легко підтримувати її без мене.'}
+              {isEn ? profileContent.aboutLeadEn : (profileContent.aboutLeadUk || profileContent.aboutLeadEn)}
             </p>
 
             <p>
