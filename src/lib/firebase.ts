@@ -33,6 +33,31 @@ export async function prewarmAuthPopup(): Promise<void> {
   }
 }
 
+export async function checkAuthEnvironment(): Promise<string | null> {
+  if (typeof window === 'undefined') return null;
+  const host = window.location.hostname.toLowerCase();
+  try {
+    const res = await fetch(
+      `https://www.googleapis.com/identitytoolkit/v3/relyingparty/getProjectConfig?key=${encodeURIComponent(firebaseConfig.apiKey)}`
+    );
+    if (!res.ok) {
+      return `Unable to reach Firebase Auth configuration (HTTP ${res.status}). If you are using Brave Shields or an ad/tracker blocker, lower Shields for this site and elevated-guru-gklwk.firebaseapp.com.`;
+    }
+    const data = (await res.json()) as { authorizedDomains?: string[] };
+    const domains = Array.isArray(data.authorizedDomains) ? data.authorizedDomains : [];
+    const authorized = domains.some((domain) => {
+      const d = String(domain).toLowerCase();
+      return host === d || host.endsWith(`.${d}`);
+    });
+    if (!authorized) {
+      return `This host (${host}) is not authorized in Firebase Authentication. Open the Admin Console on an authorized URL or add "${host}" under Firebase Console > Authentication > Settings > Authorized domains.`;
+    }
+    return null;
+  } catch {
+    return 'Your browser or privacy shield (such as Brave Shields or an ad blocker) is blocking requests to googleapis.com, which causes Firebase Auth popups to fail with "The requested action is invalid." Turn off Brave Shields for this site and elevated-guru-gklwk.firebaseapp.com, then reload.';
+  }
+}
+
 export enum OperationType {
   CREATE = 'create',
   UPDATE = 'update',

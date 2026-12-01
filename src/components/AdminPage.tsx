@@ -26,7 +26,7 @@ import {
   X,
 } from 'lucide-react';
 import { useSiteData } from '../context/SiteDataContext.tsx';
-import { ADMIN_EMAIL, prewarmAuthPopup } from '../lib/firebase.ts';
+import { ADMIN_EMAIL, checkAuthEnvironment, prewarmAuthPopup } from '../lib/firebase.ts';
 import {
   BookingRecord,
   BookingSettings,
@@ -130,6 +130,11 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   useEffect(() => {
     if (!user) {
       void prewarmAuthPopup();
+      void checkAuthEnvironment().then((issue) => {
+        if (issue) {
+          setAuthError((prev) => prev || issue);
+        }
+      });
     }
   }, [user]);
 
@@ -166,13 +171,13 @@ export const AdminPage: React.FC<AdminPageProps> = ({
       return 'Sign-in popup was blocked by your browser (common inside embedded previews). Allow popups or open the Admin Console in a new tab to sign in.';
     }
     if (code === 'auth/popup-closed-by-user') {
-      return 'Sign-in window was closed before completing Google authentication. If it closed automatically inside the preview frame, open the Admin Console in a new tab.';
+      return 'Sign-in window closed before completing authentication. If the popup showed "The requested action is invalid.", turn off Brave Shields / tracker blockers for this site and elevated-guru-gklwk.firebaseapp.com (or verify this domain is authorized in Firebase Auth), then try again.';
     }
     if (code === 'auth/cancelled-popup-request') {
       return 'Another sign-in popup was already open. Please try again.';
     }
     if (code === 'auth/web-storage-unsupported' || code === 'auth/internal-error') {
-      return 'Browser third-party storage restrictions blocked popup authentication in this frame. Open the Admin Console in a new tab to sign in cleanly.';
+      return 'Browser third-party storage or privacy shields blocked popup authentication. Lower Brave Shields / allow third-party cookies for elevated-guru-gklwk.firebaseapp.com or open the Admin Console in Chrome.';
     }
     if (code === 'auth/operation-not-allowed') {
       return 'Google Sign-In is currently disabled for this Firebase project. Enable Google under Firebase Console > Authentication > Sign-in method.';
