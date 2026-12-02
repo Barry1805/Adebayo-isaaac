@@ -8,7 +8,6 @@ import {
   ClipboardList,
   Clock,
   CloudUpload,
-  Copy,
   Inbox,
   KeyRound,
   Layers,
@@ -19,12 +18,10 @@ import {
   Moon,
   Pencil,
   Plus,
-  RefreshCw,
   Save,
   Search,
   ShieldAlert,
   ShieldCheck,
-  Smartphone,
   Sparkles,
   Sun,
   Trash2,
@@ -36,7 +33,7 @@ import {
   Eye,
   EyeOff,
 } from 'lucide-react';
-import { TotpSetupPayload, useSiteData } from '../context/SiteDataContext.tsx';
+import { useSiteData } from '../context/SiteDataContext.tsx';
 import { ADMIN_EMAIL, checkAuthEnvironment, prewarmAuthPopup } from '../lib/firebase.ts';
 import {
   BookingRecord,
@@ -100,22 +97,13 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     user,
     authLoading,
     isAdmin,
-    isTwoFactorVerified,
-    adminSecurityStatus,
-    adminSecurityLoading,
-    adminSecurityError,
+    idleTimeoutMinutes,
+    notificationsConfigured,
     sessionTimeoutNotice,
     clearSessionTimeoutNotice,
     signInAdmin,
     signOutAdmin,
-    lockTwoFactorSession,
-    refreshAdminSecurityStatus,
-    startTotpSetup,
-    confirmTotpSetup,
-    verifyTotpLogin,
-    sendAdminHeartbeat,
     updateAdminTimeoutMinutes,
-    resetTotpEnrollment,
     callAgendas,
     bookingSettings,
     caseStudies,
@@ -139,26 +127,14 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   const [signingIn, setSigningIn] = useState(false);
   const [seeding, setSeeding] = useState(false);
 
-  // Google Authenticator (TOTP 2FA) UI state
-  const [totpCode, setTotpCode] = useState('');
-  const [totpError, setTotpError] = useState<string | null>(null);
-  const [verifyingTotp, setVerifyingTotp] = useState(false);
-  const [setupPayload, setSetupPayload] = useState<TotpSetupPayload | null>(null);
-  const [loadingSetupQr, setLoadingSetupQr] = useState(false);
-  const [copiedManualKey, setCopiedManualKey] = useState(false);
-
   // Security & Timeout tab state
-  const [timeoutDraft, setTimeoutDraft] = useState<number>(15);
+  const [timeoutDraft, setTimeoutDraft] = useState<number>(idleTimeoutMinutes);
   const [savingTimeout, setSavingTimeout] = useState(false);
-  const [resetTotpCode, setResetTotpCode] = useState('');
-  const [resettingTotp, setResettingTotp] = useState(false);
   const [securityError, setSecurityError] = useState<string | null>(null);
 
   // Inactivity countdown state
-  const idleTimeoutMinutes = adminSecurityStatus?.idleTimeoutMinutes ?? 15;
   const [idleRemainingSeconds, setIdleRemainingSeconds] = useState<number>(idleTimeoutMinutes * 60);
   const lastActivityRef = useRef<number>(Date.now());
-  const lastHeartbeatSentAtRef = useRef<number>(Date.now());
   const timedOutHandledRef = useRef<boolean>(false);
 
   // Call Agenda editor state
@@ -198,44 +174,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   }, [bookingSettings]);
 
   useEffect(() => {
-    if (adminSecurityStatus?.idleTimeoutMinutes) {
-      setTimeoutDraft(adminSecurityStatus.idleTimeoutMinutes);
-    }
-  }, [adminSecurityStatus?.idleTimeoutMinutes]);
-
-  // Fetch TOTP enrollment status whenever verified owner Google account signs in
-  useEffect(() => {
-    if (!user || !isAdmin) {
-      setSetupPayload(null);
-      setTotpCode('');
-      setTotpError(null);
-      return;
-    }
-
-    let cancelled = false;
-    void refreshAdminSecurityStatus(true).then(async (status) => {
-      if (cancelled || !status) return;
-      if (!status.totpConfigured && !status.twoFactorVerified) {
-        setLoadingSetupQr(true);
-        try {
-          const qr = await startTotpSetup();
-          if (!cancelled) setSetupPayload(qr);
-        } catch (err) {
-          if (!cancelled) {
-            setTotpError(err instanceof Error ? err.message : 'Could not load Authenticator setup.');
-          }
-        } finally {
-          if (!cancelled) setLoadingSetupQr(false);
-        }
-      } else {
-        setSetupPayload(null);
-      }
-    });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [user, isAdmin]);
+    setTimeoutDraft(idleTimeoutMinutes);
+  }, [idleTimeoutMinutes]);
 
   const markUserActivity = useCallback(() => {
     const now = Date.now();
@@ -245,16 +185,15 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     }
   }, [idleTimeoutMinutes]);
 
-  // Inactivity timeout monitor (frontend event listener + backend sliding heartbeat)
+  // Inactivity timeout monitor (tracks user events + tab resume after sleep/background)
   useEffect(() => {
-    if (!isAdmin || !isTwoFactorVerified) {
+    if (!isAdmin) {
       timedOutHandledRef.current = false;
       return;
     }
 
     const now = Date.now();
     lastActivityRef.current = now;
-    lastHeartbeatSentAtRef.current = now;
     timedOutHandledRef.current = false;
     setIdleRemainingSeconds(idleTimeoutMinutes * 60);
 
@@ -269,22 +208,26 @@ export const AdminPage: React.FC<AdminPageProps> = ({
 
     events.forEach((evt) => window.addEventListener(evt, markUserActivity, { passive: true }));
 
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        const elapsedMs = Date.now() - lastActivityRef.current;
+        if (elapsedMs >= idleTimeoutMinutes * 60_000 && !timedOutHandledRef.current) {
+          timedOutHandledRef.current = true;
+          void signOutAdmin(
+            `Admin console automatically signed out after ${idleTimeoutMinutes} minutes of inactivity.`
+          );
+        }
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
     const interval = window.setInterval(() => {
       const current = Date.now();
       const totalMs = idleTimeoutMinutes * 60_000;
       const elapsedMs = current - lastActivityRef.current;
       const remaining = Math.max(0, Math.ceil((totalMs - elapsedMs) / 1000));
       setIdleRemainingSeconds(remaining);
-
-      // Sync activity heartbeat to backend every 30s if user was recently active
-      if (
-        remaining > 0 &&
-        current - lastHeartbeatSentAtRef.current >= 30_000 &&
-        lastActivityRef.current > lastHeartbeatSentAtRef.current
-      ) {
-        lastHeartbeatSentAtRef.current = current;
-        void sendAdminHeartbeat();
-      }
 
       if (remaining <= 0 && !timedOutHandledRef.current) {
         timedOutHandledRef.current = true;
@@ -296,9 +239,10 @@ export const AdminPage: React.FC<AdminPageProps> = ({
 
     return () => {
       events.forEach((evt) => window.removeEventListener(evt, markUserActivity));
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
       window.clearInterval(interval);
     };
-  }, [isAdmin, isTwoFactorVerified, idleTimeoutMinutes, markUserActivity]);
+  }, [isAdmin, idleTimeoutMinutes, markUserActivity, signOutAdmin]);
 
   useEffect(() => {
     if (!user) {
@@ -504,7 +448,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
               <span className="font-semibold text-neutral-900 dark:text-neutral-100 whitespace-nowrap">
                 Admin Console
               </span>
-              {user && isAdmin && isTwoFactorVerified && (
+              {user && isAdmin && (
                 <>
                   <span className="text-neutral-400" aria-hidden="true">/</span>
                   <span className="text-neutral-600 dark:text-neutral-400 truncate">
@@ -517,7 +461,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
 
           {/* Right: Signed-in Account, Idle Countdown, & Controls */}
           <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
-            {isAdmin && isTwoFactorVerified && (
+            {isAdmin && (
               <div
                 className={`hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-xs font-mono tabular-nums ${
                   idleRemainingSeconds <= 60
@@ -546,17 +490,6 @@ export const AdminPage: React.FC<AdminPageProps> = ({
             >
               {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
-            {isAdmin && isTwoFactorVerified && (
-              <button
-                type="button"
-                onClick={() => void lockTwoFactorSession('Admin session locked manually.')}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium border border-neutral-200 dark:border-neutral-700 rounded-md hover:border-amber-500 text-neutral-700 dark:text-neutral-300 transition-colors cursor-pointer whitespace-nowrap shrink-0"
-                title="Lock 2FA session immediately"
-              >
-                <Lock className="w-3.5 h-3.5" />
-                <span className="hidden md:inline">Lock</span>
-              </button>
-            )}
             {user && (
               <button
                 type="button"
@@ -586,7 +519,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
               <div>
                 <h1 className="text-lg font-semibold">Admin Console</h1>
                 <p className="text-xs text-neutral-500 mt-0.5">
-                  Protected with Google Sign-In + Google Authenticator 2FA.
+                  Verified owner Google Sign-In with automatic idle timeout.
                 </p>
               </div>
             </div>
@@ -662,220 +595,6 @@ export const AdminPage: React.FC<AdminPageProps> = ({
               <p className="text-xs text-neutral-500 leading-relaxed">
                 Tip: Embedded preview frames often restrict third-party Google Sign-In popups. If Sign-In does not complete here, open the Admin Console in its own tab above.
               </p>
-            )}
-          </div>
-        </div>
-      ) : !isTwoFactorVerified ? (
-        <div className="flex-1 flex items-center justify-center px-4 py-12">
-          <div className="max-w-md w-full p-8 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#14171f] shadow-sm space-y-6">
-            <div className="flex items-center gap-3.5">
-              <div className="p-2.5 rounded-lg bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-900/50">
-                <Smartphone className="w-5 h-5" />
-              </div>
-              <div>
-                <h1 className="text-lg font-semibold">
-                  {adminSecurityStatus && !adminSecurityStatus.totpConfigured
-                    ? 'Set Up Google Authenticator'
-                    : 'Two-Factor Verification'}
-                </h1>
-                <p className="text-xs text-neutral-500 mt-0.5 font-mono truncate">
-                  {user.email}
-                </p>
-              </div>
-            </div>
-
-            {sessionTimeoutNotice && (
-              <div className="p-3.5 rounded-md border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 text-xs text-amber-800 dark:text-amber-300 flex items-start gap-2">
-                <Clock className="w-4 h-4 shrink-0 mt-0.5" />
-                <span>{sessionTimeoutNotice}</span>
-              </div>
-            )}
-
-            {(totpError || adminSecurityError) && (
-              <div className="p-3.5 rounded-md border border-red-300 dark:border-red-800 bg-red-50 dark:bg-red-950/30 text-xs text-red-700 dark:text-red-300">
-                {totpError || adminSecurityError}
-              </div>
-            )}
-
-            {adminSecurityLoading && !adminSecurityStatus ? (
-              <div className="py-10 text-center text-xs font-mono text-neutral-500">
-                Checking Authenticator enrollment...
-              </div>
-            ) : !adminSecurityStatus ? (
-              <div className="space-y-4">
-                <p className="text-xs text-neutral-600 dark:text-neutral-300 leading-relaxed">
-                  Could not verify two-factor enrollment status with the authentication server.
-                </p>
-                <div className="space-y-2">
-                  <button
-                    type="button"
-                    onClick={() => void refreshAdminSecurityStatus(true)}
-                    className="w-full py-2.5 px-4 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-md transition-colors cursor-pointer flex items-center justify-center gap-2"
-                  >
-                    <RefreshCw className="w-4 h-4" />
-                    <span>Retry Verification Check</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void signOutAdmin()}
-                    className="w-full py-2 px-4 text-xs text-neutral-500 hover:text-neutral-900 dark:hover:text-white cursor-pointer"
-                  >
-                    Switch Account / Sign Out
-                  </button>
-                </div>
-              </div>
-            ) : !adminSecurityStatus.totpConfigured ? (
-              <form
-                onSubmit={async (e) => {
-                  e.preventDefault();
-                  setTotpError(null);
-                  setVerifyingTotp(true);
-                  try {
-                    await confirmTotpSetup(totpCode.trim());
-                    setTotpCode('');
-                    setSetupPayload(null);
-                  } catch (err) {
-                    setTotpError(
-                      err instanceof Error ? err.message : 'Unable to confirm 6-digit code.'
-                    );
-                  } finally {
-                    setVerifyingTotp(false);
-                  }
-                }}
-                className="space-y-5"
-              >
-                <p className="text-xs text-neutral-600 dark:text-neutral-300 leading-relaxed">
-                  Scan this QR code in your <strong>Google Authenticator</strong> app, then enter the 6-digit code below to activate two-factor login protection.
-                </p>
-
-                {loadingSetupQr || !setupPayload ? (
-                  <div className="py-8 text-center text-xs font-mono text-neutral-500 border border-dashed border-neutral-300 dark:border-neutral-700 rounded-lg">
-                    {loadingSetupQr ? 'Generating QR setup key...' : 'Setup QR unavailable.'}
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    <div className="flex justify-center p-4 bg-white rounded-lg border border-neutral-200">
-                      <img
-                        src={setupPayload.qrDataUrl}
-                        alt="Google Authenticator QR Code"
-                        className="w-44 h-44"
-                      />
-                    </div>
-                    <div className="p-3 rounded-md bg-neutral-50 dark:bg-[#0f1117] border border-neutral-200 dark:border-neutral-800 space-y-1">
-                      <div className="flex items-center justify-between text-[11px] text-neutral-500">
-                        <span>Manual setup key</span>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            void navigator.clipboard.writeText(setupPayload.manualKey);
-                            setCopiedManualKey(true);
-                            setTimeout(() => setCopiedManualKey(false), 2000);
-                          }}
-                          className="inline-flex items-center gap-1 text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
-                        >
-                          <Copy className="w-3 h-3" />
-                          <span>{copiedManualKey ? 'Copied' : 'Copy key'}</span>
-                        </button>
-                      </div>
-                      <div className="font-mono text-xs break-all select-all text-neutral-800 dark:text-neutral-200">
-                        {setupPayload.manualKey}
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                <div>
-                  <label className={labelCls}>6-Digit Authenticator Code</label>
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    autoComplete="one-time-code"
-                    pattern="[0-9]{6}"
-                    maxLength={6}
-                    required
-                    value={totpCode}
-                    onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                    placeholder="000000"
-                    className={`${inputCls} font-mono text-center text-lg tracking-[0.35em]`}
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <button
-                    type="submit"
-                    disabled={verifyingTotp || totpCode.length !== 6 || !setupPayload}
-                    className="w-full py-2.5 px-4 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 rounded-md transition-colors cursor-pointer flex items-center justify-center gap-2"
-                  >
-                    <ShieldCheck className="w-4 h-4" />
-                    <span>{verifyingTotp ? 'Activating 2FA...' : 'Activate & Unlock Admin'}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void signOutAdmin()}
-                    className="w-full py-2 px-4 text-xs text-neutral-500 hover:text-neutral-900 dark:hover:text-white cursor-pointer"
-                  >
-                    Cancel &amp; Sign Out
-                  </button>
-                </div>
-              </form>
-            ) : (
-              <form
-                onSubmit={async (e) => {
-                  e.preventDefault();
-                  setTotpError(null);
-                  setVerifyingTotp(true);
-                  try {
-                    await verifyTotpLogin(totpCode.trim());
-                    setTotpCode('');
-                  } catch (err) {
-                    setTotpError(
-                      err instanceof Error ? err.message : 'Invalid verification code.'
-                    );
-                  } finally {
-                    setVerifyingTotp(false);
-                  }
-                }}
-                className="space-y-5"
-              >
-                <p className="text-xs text-neutral-600 dark:text-neutral-300 leading-relaxed">
-                  Enter the current 6-digit code from <strong>Google Authenticator</strong> to unlock client bookings, briefs, and CMS controls. Auto-locks after <span className="font-mono font-semibold">{idleTimeoutMinutes} min</span> of inactivity.
-                </p>
-
-                <div>
-                  <label className={labelCls}>Google Authenticator Code</label>
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    autoComplete="one-time-code"
-                    pattern="[0-9]{6}"
-                    maxLength={6}
-                    autoFocus
-                    required
-                    value={totpCode}
-                    onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                    placeholder="000000"
-                    className={`${inputCls} font-mono text-center text-lg tracking-[0.35em]`}
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <button
-                    type="submit"
-                    disabled={verifyingTotp || totpCode.length !== 6}
-                    className="w-full py-2.5 px-4 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 rounded-md transition-colors cursor-pointer flex items-center justify-center gap-2"
-                  >
-                    <ShieldCheck className="w-4 h-4" />
-                    <span>{verifyingTotp ? 'Verifying Code...' : 'Verify & Unlock Console'}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void signOutAdmin()}
-                    className="w-full py-2 px-4 text-xs text-neutral-500 hover:text-neutral-900 dark:hover:text-white cursor-pointer"
-                  >
-                    Switch Account / Sign Out
-                  </button>
-                </div>
-              </form>
             )}
           </div>
         </div>
@@ -1034,11 +753,10 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                   </div>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
-                  <button
+                    <button
                     type="button"
                     onClick={() => {
                       markUserActivity();
-                      void sendAdminHeartbeat();
                       notify('Session extended.');
                     }}
                     className="px-3.5 py-1.5 text-xs font-medium bg-amber-600 hover:bg-amber-700 text-white rounded-md cursor-pointer whitespace-nowrap"
@@ -2253,16 +1971,16 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                       Security &amp; Inactivity Timeout
                     </h1>
                     <p className="text-sm text-neutral-500 mt-0.5">
-                      Configure automatic session lock duration, Google Authenticator 2FA, and endpoint protection status.
+                      Configure automatic inactivity sign-out duration and review data protection safeguards.
                     </p>
                   </div>
                   <button
                     type="button"
-                    onClick={() => void lockTwoFactorSession('Admin session locked manually.')}
+                    onClick={() => void signOutAdmin('Signed out manually from Admin Console.')}
                     className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium border border-neutral-300 dark:border-neutral-700 hover:border-amber-500 rounded-md text-neutral-800 dark:text-neutral-200 cursor-pointer whitespace-nowrap shrink-0"
                   >
-                    <Lock className="w-3.5 h-3.5" />
-                    <span>Lock Session Now</span>
+                    <LogOut className="w-3.5 h-3.5" />
+                    <span>Sign Out Now</span>
                   </button>
                 </div>
 
@@ -2275,12 +1993,12 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                   {/* Left: Inactivity Timeout Config */}
                   <form
-                    onSubmit={async (e) => {
+                    onSubmit={(e) => {
                       e.preventDefault();
                       setSecurityError(null);
                       setSavingTimeout(true);
                       try {
-                        const updated = await updateAdminTimeoutMinutes(timeoutDraft);
+                        const updated = updateAdminTimeoutMinutes(timeoutDraft);
                         lastActivityRef.current = Date.now();
                         setIdleRemainingSeconds(updated * 60);
                         notify(`Admin inactivity timeout set to ${updated} minutes.`);
@@ -2305,7 +2023,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                     </div>
 
                     <p className="text-xs text-neutral-600 dark:text-neutral-400 leading-relaxed">
-                      If no keyboard, mouse, scroll, or touch activity occurs in the Admin Console for the selected duration, both the frontend session and backend 2FA token automatically expire and sign you out.
+                      If no keyboard, mouse, scroll, or touch activity occurs in the Admin Console for the selected duration, your admin session automatically signs out and clears client data from memory.
                     </p>
 
                     <div>
@@ -2335,10 +2053,10 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                     </div>
                   </form>
 
-                  {/* Right: Google Authenticator & Safeguards */}
+                  {/* Right: Data & Access Safeguards */}
                   <div className="lg:col-span-6 p-6 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#14171f] space-y-5">
                     <h2 className="text-sm font-semibold text-neutral-900 dark:text-neutral-100 pb-3 border-b border-neutral-200 dark:border-neutral-800">
-                      Protection Status &amp; Authenticator
+                      Data Protection Status
                     </h2>
 
                     <div className="divide-y divide-neutral-200 dark:divide-neutral-800 text-xs">
@@ -2349,84 +2067,36 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                         </span>
                       </div>
                       <div className="py-2.5 flex items-center justify-between gap-4">
-                        <span className="text-neutral-500">Google Authenticator (2FA)</span>
+                        <span className="text-neutral-500">Client Bookings &amp; Briefs PII</span>
                         <span className="font-mono text-emerald-600 dark:text-emerald-400 font-medium">
-                          Active ({adminSecurityStatus?.totpSource === 'env' ? 'Environment Seed' : 'Enrolled App'})
+                          Owner-only Firestore Rules
                         </span>
                       </div>
                       <div className="py-2.5 flex items-center justify-between gap-4">
-                        <span className="text-neutral-500">Session Token Storage</span>
+                        <span className="text-neutral-500">Inactivity Auto Sign-Out</span>
                         <span className="font-mono text-neutral-700 dark:text-neutral-300">
-                          Memory-only (cleared on refresh/idle)
+                          Active ({idleTimeoutMinutes} min idle)
                         </span>
                       </div>
                       <div className="py-2.5 flex items-center justify-between gap-4">
                         <span className="text-neutral-500">Email Notification Relay</span>
                         <span
                           className={`font-mono font-medium ${
-                            adminSecurityStatus?.notificationsConfigured
+                            notificationsConfigured === true
                               ? 'text-emerald-600 dark:text-emerald-400'
-                              : 'text-amber-600 dark:text-amber-400'
+                              : notificationsConfigured === false
+                                ? 'text-amber-600 dark:text-amber-400'
+                                : 'text-neutral-500'
                           }`}
                         >
-                          {adminSecurityStatus?.notificationsConfigured
+                          {notificationsConfigured === true
                             ? 'Resend API Ready'
-                            : 'RESEND_API_KEY not set'}
+                            : notificationsConfigured === false
+                              ? 'RESEND_API_KEY not set'
+                              : 'Checked via server'}
                         </span>
                       </div>
                     </div>
-
-                    {adminSecurityStatus?.totpSource === 'enrolled' && (
-                      <form
-                        onSubmit={async (e) => {
-                          e.preventDefault();
-                          setSecurityError(null);
-                          setResettingTotp(true);
-                          try {
-                            await resetTotpEnrollment(resetTotpCode.trim());
-                            setResetTotpCode('');
-                            notify('Authenticator reset. Scan the new QR code to re-enroll.');
-                          } catch (err) {
-                            setSecurityError(
-                              err instanceof Error ? err.message : 'Failed to reset Authenticator.'
-                            );
-                          } finally {
-                            setResettingTotp(false);
-                          }
-                        }}
-                        className="pt-4 border-t border-neutral-200 dark:border-neutral-800 space-y-3"
-                      >
-                        <div className="text-xs font-semibold text-neutral-800 dark:text-neutral-200 flex items-center gap-1.5">
-                          <RefreshCw className="w-3.5 h-3.5 text-neutral-400" />
-                          <span>Rotate Google Authenticator Device</span>
-                        </div>
-                        <p className="text-xs text-neutral-500">
-                          Enter your current 6-digit code to unlink your existing Authenticator device and generate a new QR code.
-                        </p>
-                        <div className="flex items-center gap-2">
-                          <input
-                            type="text"
-                            inputMode="numeric"
-                            pattern="[0-9]{6}"
-                            maxLength={6}
-                            required
-                            value={resetTotpCode}
-                            onChange={(e) =>
-                              setResetTotpCode(e.target.value.replace(/\D/g, '').slice(0, 6))
-                            }
-                            placeholder="Current 6-digit code"
-                            className={`${inputCls} font-mono max-w-[200px]`}
-                          />
-                          <button
-                            type="submit"
-                            disabled={resettingTotp || resetTotpCode.length !== 6}
-                            className="px-3.5 py-2 text-xs font-medium bg-neutral-900 dark:bg-neutral-800 hover:bg-red-600 text-white rounded-md cursor-pointer disabled:opacity-50 whitespace-nowrap"
-                          >
-                            {resettingTotp ? 'Resetting...' : 'Reset 2FA Key'}
-                          </button>
-                        </div>
-                      </form>
-                    )}
                   </div>
                 </div>
               </div>

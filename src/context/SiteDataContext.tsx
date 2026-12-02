@@ -79,44 +79,35 @@ export function buildSlotId(date: string, time: string): string {
   return sanitizeId(`${date}__${time.replace(':', '-')}`, 'slot');
 }
 
-export interface AdminSecurityStatus {
-  totpConfigured: boolean;
-  totpSource: 'env' | 'enrolled' | 'unconfigured';
-  twoFactorVerified: boolean;
-  idleTimeoutMinutes: number;
-  remainingSeconds: number;
-  lockoutRemainingSeconds: number;
-  notificationsConfigured: boolean;
-}
+const ALLOWED_IDLE_TIMEOUTS = [5, 10, 15, 30, 60] as const;
+const DEFAULT_IDLE_TIMEOUT_MINUTES = 15;
+const IDLE_TIMEOUT_STORAGE_KEY = 'isaac_admin_idle_timeout_minutes';
 
-export interface TotpSetupPayload {
-  qrDataUrl: string;
-  manualKey: string;
-  issuer: string;
-  account: string;
+function readStoredIdleTimeout(): number {
+  if (typeof window === 'undefined') return DEFAULT_IDLE_TIMEOUT_MINUTES;
+  try {
+    const raw = Number(window.localStorage.getItem(IDLE_TIMEOUT_STORAGE_KEY));
+    if (ALLOWED_IDLE_TIMEOUTS.includes(raw as (typeof ALLOWED_IDLE_TIMEOUTS)[number])) {
+      return raw;
+    }
+  } catch {
+    // Ignore storage read restrictions
+  }
+  return DEFAULT_IDLE_TIMEOUT_MINUTES;
 }
 
 interface SiteDataContextValue {
-  // Auth & 2FA (in-memory only — never persisted to Web Storage)
+  // Auth & Inactivity Timeout
   user: User | null;
   authLoading: boolean;
   isAdmin: boolean;
-  isTwoFactorVerified: boolean;
-  adminSecurityStatus: AdminSecurityStatus | null;
-  adminSecurityLoading: boolean;
-  adminSecurityError: string | null;
+  idleTimeoutMinutes: number;
+  notificationsConfigured: boolean | null;
   sessionTimeoutNotice: string | null;
   clearSessionTimeoutNotice: () => void;
   signInAdmin: () => Promise<void>;
   signOutAdmin: (reasonNotice?: string) => Promise<void>;
-  lockTwoFactorSession: (reasonNotice?: string) => Promise<void>;
-  refreshAdminSecurityStatus: (passive?: boolean) => Promise<AdminSecurityStatus | null>;
-  startTotpSetup: () => Promise<TotpSetupPayload>;
-  confirmTotpSetup: (code: string) => Promise<void>;
-  verifyTotpLogin: (code: string) => Promise<void>;
-  sendAdminHeartbeat: () => Promise<{ remainingSeconds: number; idleTimeoutMinutes: number } | null>;
-  updateAdminTimeoutMinutes: (minutes: number) => Promise<number>;
-  resetTotpEnrollment: (currentCode: string) => Promise<void>;
+  updateAdminTimeoutMinutes: (minutes: number) => number;
 
   // Live portfolio & booking data (automatically falls back to defaults until seeded)
   callAgendas: CallAgenda[];
@@ -219,18 +210,14 @@ export const SiteDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [inquiries, setInquiries] = useState<InquiryRecord[]>([]);
   const signInPromiseRef = useRef<Promise<void> | null>(null);
 
-  // In-memory 2FA Bearer token & security status (never written to localStorage/sessionStorage)
-  const [twoFactorToken, setTwoFactorToken] = useState<string | null>(null);
-  const [adminSecurityStatus, setAdminSecurityStatus] = useState<AdminSecurityStatus | null>(null);
-  const [adminSecurityLoading, setAdminSecurityLoading] = useState<boolean>(false);
-  const [adminSecurityError, setAdminSecurityError] = useState<string | null>(null);
+  // Inactivity timeout preference & optional email relay status
+  const [idleTimeoutMinutes, setIdleTimeoutMinutes] = useState<number>(() => readStoredIdleTimeout());
+  const [notificationsConfigured, setNotificationsConfigured] = useState<boolean | null>(null);
   const [sessionTimeoutNotice, setSessionTimeoutNotice] = useState<string | null>(null);
 
   const isAdmin = Boolean(
     user && user.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase() && user.emailVerified
   );
-
-  const isTwoFactorVerified = Boolean(isAdmin && twoFactorToken);
 
   const clearSessionTimeoutNotice = () => setSessionTimeoutNotice(null);
 
@@ -239,8 +226,7 @@ export const SiteDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     const unsub = onAuthStateChanged(auth, (nextUser) => {
       setUser(nextUser);
       if (!nextUser) {
-        setTwoFactorToken(null);
-        setAdminSecurityStatus(null);
+        setNotificationsConfigured(null);
         setBookings([]);
         setInquiries([]);
       }
@@ -506,9 +492,9 @@ export const SiteDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     };
   }, []);
 
-  // Admin-only listeners for PII collections — strictly gated on BOTH verified admin identity AND 2FA unlock
+  // Admin-only listeners for PII collections — strictly gated on verified owner identity
   useEffect(() => {
-    if (!isAdmin || !twoFactorToken) {
+    if (!isAdmin) {
       setBookings([]);
       setInquiries([]);
       return;
@@ -573,7 +559,41 @@ export const SiteDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       unsubBookings();
       unsubInquiries();
     };
-  }, [isAdmin, twoFactorToken]);
+  }, [isAdmin]);
+
+  // Passive background check for email notification configuration (non-blocking)
+  useEffect(() => {
+    if (!user || !isAdmin) {
+      setNotificationsConfigured(null);
+      return;
+    }
+    let cancelled = false;
+    void user
+      .getIdToken()
+      .then((idToken) =>
+        fetch('/api/admin/status', {
+          headers: { Authorization: `Bearer ${idToken}` },
+        })
+      )
+      .then(async (res) => {
+        if (!res.ok) return null;
+        const ct = res.headers.get('content-type') || '';
+        if (!ct.includes('application/json')) return null;
+        return (await res.json()) as { ok?: boolean; notificationsConfigured?: boolean };
+      })
+      .then((data) => {
+        if (!cancelled && data?.ok && typeof data.notificationsConfigured === 'boolean') {
+          setNotificationsConfigured(data.notificationsConfigured);
+        }
+      })
+      .catch(() => {
+        // Non-fatal if backend notification relay is not configured on static host
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user, isAdmin]);
 
   // Resolved public data (Firestore if populated, otherwise static fallback)
   const callAgendas = useMemo(
@@ -672,310 +692,30 @@ export const SiteDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
   };
 
-  const revokeServerSession = async (tokenOverride?: string | null) => {
-    const activeTwoFactor = tokenOverride ?? twoFactorToken;
-    if (!user) return;
-    try {
-      const idToken = await user.getIdToken();
-      await fetch('/api/admin/auth/logout', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${idToken}`,
-          ...(activeTwoFactor ? { 'X-Admin-2FA-Token': activeTwoFactor } : {}),
-        },
-      });
-    } catch {
-      // Best-effort server revocation
-    }
-  };
-
-  const lockTwoFactorSession = async (reasonNotice?: string) => {
-    const prevToken = twoFactorToken;
-    setTwoFactorToken(null);
-    setBookings([]);
-    setInquiries([]);
-    if (reasonNotice) {
-      setSessionTimeoutNotice(reasonNotice);
-    }
-    await revokeServerSession(prevToken);
-  };
-
   const signOutAdmin = async (reasonNotice?: string) => {
-    const prevToken = twoFactorToken;
-    setTwoFactorToken(null);
-    setAdminSecurityStatus(null);
+    setNotificationsConfigured(null);
     setBookings([]);
     setInquiries([]);
     if (reasonNotice) {
       setSessionTimeoutNotice(reasonNotice);
     }
-    await revokeServerSession(prevToken);
     await firebaseSignOut(auth);
   };
 
-  const refreshAdminSecurityStatus = async (
-    passive = true
-  ): Promise<AdminSecurityStatus | null> => {
-    if (!user || !isAdmin) {
-      setAdminSecurityStatus(null);
-      setAdminSecurityError(null);
-      return null;
+  const updateAdminTimeoutMinutes = (minutes: number): number => {
+    const numeric = Number(minutes);
+    if (!ALLOWED_IDLE_TIMEOUTS.includes(numeric as (typeof ALLOWED_IDLE_TIMEOUTS)[number])) {
+      throw new Error(
+        `Inactivity timeout must be one of: ${ALLOWED_IDLE_TIMEOUTS.join(', ')} minutes.`
+      );
     }
-    setAdminSecurityLoading(true);
-    setAdminSecurityError(null);
+    setIdleTimeoutMinutes(numeric);
     try {
-      const idToken = await user.getIdToken();
-      const res = await fetch(`/api/admin/auth/status?passive=${passive ? '1' : '0'}`, {
-        headers: {
-          Authorization: `Bearer ${idToken}`,
-          ...(twoFactorToken ? { 'X-Admin-2FA-Token': twoFactorToken } : {}),
-        },
-      });
-      const contentType = res.headers.get('content-type') || '';
-      if (!contentType.includes('application/json')) {
-        setAdminSecurityError(
-          `Admin authentication API is not reachable on this host (HTTP ${res.status}). Ensure this deployment runs the Node backend ("npm start").`
-        );
-        return null;
-      }
-      const data = (await res.json().catch(() => null)) as
-        | (AdminSecurityStatus & { ok?: boolean; sessionTimedOut?: boolean; error?: string })
-        | null;
-      if (!res.ok || !data?.ok) {
-        setAdminSecurityError(
-          data?.error || `Failed to verify 2FA security status (HTTP ${res.status}).`
-        );
-        return null;
-      }
-      if (twoFactorToken && !data.twoFactorVerified) {
-        setTwoFactorToken(null);
-        setBookings([]);
-        setInquiries([]);
-        if (data.sessionTimedOut) {
-          setSessionTimeoutNotice(
-            `Session locked after ${data.idleTimeoutMinutes} minutes of inactivity.`
-          );
-        }
-      }
-      setAdminSecurityStatus(data);
-      return data;
+      window.localStorage.setItem(IDLE_TIMEOUT_STORAGE_KEY, String(numeric));
     } catch {
-      setAdminSecurityError('Unable to reach authentication server. Please check your connection and retry.');
-      return null;
-    } finally {
-      setAdminSecurityLoading(false);
+      // Ignore storage write restrictions
     }
-  };
-
-  const startTotpSetup = async (): Promise<TotpSetupPayload> => {
-    if (!user || !isAdmin) {
-      throw new Error('Verified owner Google sign-in required first.');
-    }
-    const idToken = await user.getIdToken();
-    const res = await fetch('/api/admin/auth/totp/setup', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${idToken}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({}),
-    });
-    const data = (await res.json().catch(() => ({}))) as Partial<TotpSetupPayload> & {
-      ok?: boolean;
-      error?: string;
-    };
-    if (!res.ok || !data.ok || !data.qrDataUrl || !data.manualKey) {
-      throw new Error(data.error || 'Failed to generate Google Authenticator setup QR.');
-    }
-    return {
-      qrDataUrl: data.qrDataUrl,
-      manualKey: data.manualKey,
-      issuer: data.issuer || 'Isaac Adebayo Admin',
-      account: data.account || user.email || ADMIN_EMAIL,
-    };
-  };
-
-  const confirmTotpSetup = async (code: string): Promise<void> => {
-    if (!user || !isAdmin) {
-      throw new Error('Verified owner Google sign-in required first.');
-    }
-    const idToken = await user.getIdToken();
-    const res = await fetch('/api/admin/auth/totp/confirm-setup', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${idToken}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ code }),
-    });
-    const data = (await res.json().catch(() => ({}))) as {
-      ok?: boolean;
-      twoFactorToken?: string;
-      idleTimeoutMinutes?: number;
-      remainingSeconds?: number;
-      error?: string;
-    };
-    if (!res.ok || !data.ok || !data.twoFactorToken) {
-      throw new Error(data.error || 'Could not confirm Google Authenticator code.');
-    }
-    setSessionTimeoutNotice(null);
-    setTwoFactorToken(data.twoFactorToken);
-    await refreshAdminSecurityStatus(true);
-  };
-
-  const verifyTotpLogin = async (code: string): Promise<void> => {
-    if (!user || !isAdmin) {
-      throw new Error('Verified owner Google sign-in required first.');
-    }
-    const idToken = await user.getIdToken();
-    const res = await fetch('/api/admin/auth/totp/verify', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${idToken}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ code }),
-    });
-    const data = (await res.json().catch(() => ({}))) as {
-      ok?: boolean;
-      twoFactorToken?: string;
-      idleTimeoutMinutes?: number;
-      remainingSeconds?: number;
-      error?: string;
-    };
-    if (!res.ok || !data.ok || !data.twoFactorToken) {
-      throw new Error(data.error || 'Invalid Google Authenticator verification code.');
-    }
-    setSessionTimeoutNotice(null);
-    setTwoFactorToken(data.twoFactorToken);
-    setAdminSecurityStatus((prev) =>
-      prev
-        ? {
-            ...prev,
-            twoFactorVerified: true,
-            idleTimeoutMinutes: data.idleTimeoutMinutes ?? prev.idleTimeoutMinutes,
-            remainingSeconds: data.remainingSeconds ?? prev.remainingSeconds,
-          }
-        : prev
-    );
-  };
-
-  const sendAdminHeartbeat = async (): Promise<{
-    remainingSeconds: number;
-    idleTimeoutMinutes: number;
-  } | null> => {
-    if (!user || !isAdmin || !twoFactorToken) return null;
-    try {
-      const idToken = await user.getIdToken();
-      const res = await fetch('/api/admin/auth/heartbeat', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${idToken}`,
-          'X-Admin-2FA-Token': twoFactorToken,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({}),
-      });
-      const data = (await res.json().catch(() => ({}))) as {
-        ok?: boolean;
-        code?: string;
-        twoFactorToken?: string;
-        remainingSeconds?: number;
-        idleTimeoutMinutes?: number;
-      };
-      if (res.status === 401) {
-        const timeoutMins = adminSecurityStatus?.idleTimeoutMinutes ?? 15;
-        await signOutAdmin(
-          data.code === 'SESSION_TIMEOUT'
-            ? `Admin session timed out after ${timeoutMins} minutes of inactivity.`
-            : 'Admin 2FA session expired. Please sign in again.'
-        );
-        return null;
-      }
-      if (res.ok && data.ok) {
-        if (data.twoFactorToken) {
-          setTwoFactorToken(data.twoFactorToken);
-        }
-        setAdminSecurityStatus((prev) =>
-          prev
-            ? {
-                ...prev,
-                idleTimeoutMinutes: data.idleTimeoutMinutes ?? prev.idleTimeoutMinutes,
-                remainingSeconds: data.remainingSeconds ?? prev.remainingSeconds,
-              }
-            : prev
-        );
-        return {
-          remainingSeconds: data.remainingSeconds ?? 900,
-          idleTimeoutMinutes: data.idleTimeoutMinutes ?? 15,
-        };
-      }
-      return null;
-    } catch {
-      return null;
-    }
-  };
-
-  const updateAdminTimeoutMinutes = async (minutes: number): Promise<number> => {
-    if (!user || !isAdmin || !twoFactorToken) {
-      throw new Error('Active 2FA admin session required.');
-    }
-    const idToken = await user.getIdToken();
-    const res = await fetch('/api/admin/settings/security', {
-      method: 'PUT',
-      headers: {
-        Authorization: `Bearer ${idToken}`,
-        'X-Admin-2FA-Token': twoFactorToken,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ idleTimeoutMinutes: minutes }),
-    });
-    const data = (await res.json().catch(() => ({}))) as {
-      ok?: boolean;
-      idleTimeoutMinutes?: number;
-      remainingSeconds?: number;
-      error?: string;
-    };
-    if (!res.ok || !data.ok || typeof data.idleTimeoutMinutes !== 'number') {
-      throw new Error(data.error || 'Failed to update inactivity timeout.');
-    }
-    setAdminSecurityStatus((prev) =>
-      prev
-        ? {
-            ...prev,
-            idleTimeoutMinutes: data.idleTimeoutMinutes!,
-            remainingSeconds: data.remainingSeconds ?? data.idleTimeoutMinutes! * 60,
-          }
-        : prev
-    );
-    return data.idleTimeoutMinutes;
-  };
-
-  const resetTotpEnrollment = async (currentCode: string): Promise<void> => {
-    if (!user || !isAdmin || !twoFactorToken) {
-      throw new Error('Active 2FA admin session required.');
-    }
-    const idToken = await user.getIdToken();
-    const res = await fetch('/api/admin/settings/security', {
-      method: 'PUT',
-      headers: {
-        Authorization: `Bearer ${idToken}`,
-        'X-Admin-2FA-Token': twoFactorToken,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ action: 'reset-totp', currentCode }),
-    });
-    const data = (await res.json().catch(() => ({}))) as {
-      ok?: boolean;
-      error?: string;
-    };
-    if (!res.ok || !data.ok) {
-      throw new Error(data.error || 'Failed to reset Google Authenticator.');
-    }
-    setTwoFactorToken(null);
-    setBookings([]);
-    setInquiries([]);
-    await refreshAdminSecurityStatus(true);
+    return numeric;
   };
 
   const submitBooking: SiteDataContextValue['submitBooking'] = async (payload) => {
@@ -1546,22 +1286,13 @@ export const SiteDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     user,
     authLoading,
     isAdmin,
-    isTwoFactorVerified,
-    adminSecurityStatus,
-    adminSecurityLoading,
-    adminSecurityError,
+    idleTimeoutMinutes,
+    notificationsConfigured,
     sessionTimeoutNotice,
     clearSessionTimeoutNotice,
     signInAdmin,
     signOutAdmin,
-    lockTwoFactorSession,
-    refreshAdminSecurityStatus,
-    startTotpSetup,
-    confirmTotpSetup,
-    verifyTotpLogin,
-    sendAdminHeartbeat,
     updateAdminTimeoutMinutes,
-    resetTotpEnrollment,
     callAgendas,
     bookingSettings,
     profileContent,
