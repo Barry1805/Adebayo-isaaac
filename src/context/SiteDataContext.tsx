@@ -104,6 +104,7 @@ interface SiteDataContextValue {
   isTwoFactorVerified: boolean;
   adminSecurityStatus: AdminSecurityStatus | null;
   adminSecurityLoading: boolean;
+  adminSecurityError: string | null;
   sessionTimeoutNotice: string | null;
   clearSessionTimeoutNotice: () => void;
   signInAdmin: () => Promise<void>;
@@ -222,6 +223,7 @@ export const SiteDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [twoFactorToken, setTwoFactorToken] = useState<string | null>(null);
   const [adminSecurityStatus, setAdminSecurityStatus] = useState<AdminSecurityStatus | null>(null);
   const [adminSecurityLoading, setAdminSecurityLoading] = useState<boolean>(false);
+  const [adminSecurityError, setAdminSecurityError] = useState<string | null>(null);
   const [sessionTimeoutNotice, setSessionTimeoutNotice] = useState<string | null>(null);
 
   const isAdmin = Boolean(
@@ -716,9 +718,11 @@ export const SiteDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   ): Promise<AdminSecurityStatus | null> => {
     if (!user || !isAdmin) {
       setAdminSecurityStatus(null);
+      setAdminSecurityError(null);
       return null;
     }
     setAdminSecurityLoading(true);
+    setAdminSecurityError(null);
     try {
       const idToken = await user.getIdToken();
       const res = await fetch(`/api/admin/auth/status?passive=${passive ? '1' : '0'}`, {
@@ -727,10 +731,20 @@ export const SiteDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           ...(twoFactorToken ? { 'X-Admin-2FA-Token': twoFactorToken } : {}),
         },
       });
+      const contentType = res.headers.get('content-type') || '';
+      if (!contentType.includes('application/json')) {
+        setAdminSecurityError(
+          `Admin authentication API is not reachable on this host (HTTP ${res.status}). Ensure this deployment runs the Node backend ("npm start").`
+        );
+        return null;
+      }
       const data = (await res.json().catch(() => null)) as
         | (AdminSecurityStatus & { ok?: boolean; sessionTimedOut?: boolean; error?: string })
         | null;
       if (!res.ok || !data?.ok) {
+        setAdminSecurityError(
+          data?.error || `Failed to verify 2FA security status (HTTP ${res.status}).`
+        );
         return null;
       }
       if (twoFactorToken && !data.twoFactorVerified) {
@@ -745,6 +759,9 @@ export const SiteDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       }
       setAdminSecurityStatus(data);
       return data;
+    } catch {
+      setAdminSecurityError('Unable to reach authentication server. Please check your connection and retry.');
+      return null;
     } finally {
       setAdminSecurityLoading(false);
     }
@@ -862,6 +879,7 @@ export const SiteDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       const data = (await res.json().catch(() => ({}))) as {
         ok?: boolean;
         code?: string;
+        twoFactorToken?: string;
         remainingSeconds?: number;
         idleTimeoutMinutes?: number;
       };
@@ -875,6 +893,9 @@ export const SiteDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         return null;
       }
       if (res.ok && data.ok) {
+        if (data.twoFactorToken) {
+          setTwoFactorToken(data.twoFactorToken);
+        }
         setAdminSecurityStatus((prev) =>
           prev
             ? {
@@ -1528,6 +1549,7 @@ export const SiteDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     isTwoFactorVerified,
     adminSecurityStatus,
     adminSecurityLoading,
+    adminSecurityError,
     sessionTimeoutNotice,
     clearSessionTimeoutNotice,
     signInAdmin,

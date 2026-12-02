@@ -103,6 +103,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     isTwoFactorVerified,
     adminSecurityStatus,
     adminSecurityLoading,
+    adminSecurityError,
     sessionTimeoutNotice,
     clearSessionTimeoutNotice,
     signInAdmin,
@@ -690,9 +691,9 @@ export const AdminPage: React.FC<AdminPageProps> = ({
               </div>
             )}
 
-            {totpError && (
+            {(totpError || adminSecurityError) && (
               <div className="p-3.5 rounded-md border border-red-300 dark:border-red-800 bg-red-50 dark:bg-red-950/30 text-xs text-red-700 dark:text-red-300">
-                {totpError}
+                {totpError || adminSecurityError}
               </div>
             )}
 
@@ -700,7 +701,30 @@ export const AdminPage: React.FC<AdminPageProps> = ({
               <div className="py-10 text-center text-xs font-mono text-neutral-500">
                 Checking Authenticator enrollment...
               </div>
-            ) : adminSecurityStatus && !adminSecurityStatus.totpConfigured ? (
+            ) : !adminSecurityStatus ? (
+              <div className="space-y-4">
+                <p className="text-xs text-neutral-600 dark:text-neutral-300 leading-relaxed">
+                  Could not verify two-factor enrollment status with the authentication server.
+                </p>
+                <div className="space-y-2">
+                  <button
+                    type="button"
+                    onClick={() => void refreshAdminSecurityStatus(true)}
+                    className="w-full py-2.5 px-4 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-md transition-colors cursor-pointer flex items-center justify-center gap-2"
+                  >
+                    <RefreshCw className="w-4 h-4" />
+                    <span>Retry Verification Check</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void signOutAdmin()}
+                    className="w-full py-2 px-4 text-xs text-neutral-500 hover:text-neutral-900 dark:hover:text-white cursor-pointer"
+                  >
+                    Switch Account / Sign Out
+                  </button>
+                </div>
+              </div>
+            ) : !adminSecurityStatus.totpConfigured ? (
               <form
                 onSubmit={async (e) => {
                   e.preventDefault();

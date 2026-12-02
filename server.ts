@@ -6,7 +6,8 @@ import { fileURLToPath } from 'node:url';
 import express from 'express';
 import type { NextFunction, Request, Response } from 'express';
 import { getApp, getApps, initializeApp } from 'firebase-admin/app';
-import { DecodedIdToken, getAuth } from 'firebase-admin/auth';
+import { getAuth } from 'firebase-admin/auth';
+import type { DecodedIdToken } from 'firebase-admin/auth';
 import * as OTPAuth from 'otpauth';
 import QRCode from 'qrcode';
 
@@ -328,6 +329,8 @@ function verifyTotpToken(secretBase32: string, rawCode: string, accountEmail: st
   return true;
 }
 
+const revokedSessionIds = new Set<string>();
+
 function signAdminSessionToken(session: AdminSession): string {
   const payloadB64 = Buffer.from(
     JSON.stringify({
@@ -335,6 +338,7 @@ function signAdminSessionToken(session: AdminSession): string {
       uid: session.uid,
       email: session.email,
       iat: session.issuedAt,
+      act: session.lastActivityAt,
     }),
     'utf8'
   ).toString('base64url');
@@ -347,7 +351,7 @@ function signAdminSessionToken(session: AdminSession): string {
 
 function verifySignedTokenPayload(
   token: string
-): { sid: string; uid: string; email: string; iat: number } | null {
+): { sid: string; uid: string; email: string; iat: number; act: number } | null {
   const parts = token.split('.');
   if (parts.length !== 3 || parts[0] !== 'v1') return null;
   const [, payloadB64, sigB64] = parts;
@@ -372,6 +376,7 @@ function verifySignedTokenPayload(
       uid?: string;
       email?: string;
       iat?: number;
+      act?: number;
     };
     if (
       typeof decoded.sid !== 'string' ||
@@ -386,6 +391,7 @@ function verifySignedTokenPayload(
       uid: decoded.uid,
       email: decoded.email,
       iat: decoded.iat,
+      act: typeof decoded.act === 'number' ? decoded.act : decoded.iat,
     };
   } catch {
     return null;
@@ -394,7 +400,6 @@ function verifySignedTokenPayload(
 
 function createAdminSession(uid: string, email: string): { token: string; session: AdminSession } {
   const now = Date.now();
-  // Prune expired sessions and cap active concurrent admin sessions
   const timeoutMs = persistedSecurityConfig.idleTimeoutMinutes * 60_000;
   for (const [sid, s] of adminSessions.entries()) {
     if (now - s.lastActivityAt > timeoutMs) {
@@ -417,31 +422,52 @@ function inspectAdminSession(
   uid: string,
   email: string,
   slideActivity: boolean
-): { valid: boolean; expired: boolean; remainingSeconds: number } {
+): { valid: boolean; expired: boolean; remainingSeconds: number; refreshedToken?: string } {
   if (!token) return { valid: false, expired: false, remainingSeconds: 0 };
   const payload = verifySignedTokenPayload(token);
-  if (!payload || payload.uid !== uid || payload.email.toLowerCase() !== email.toLowerCase()) {
+  if (
+    !payload ||
+    revokedSessionIds.has(payload.sid) ||
+    payload.uid !== uid ||
+    payload.email.toLowerCase() !== email.toLowerCase()
+  ) {
     return { valid: false, expired: false, remainingSeconds: 0 };
   }
-  const session = adminSessions.get(payload.sid);
-  if (!session || session.uid !== uid) {
+
+  let session = adminSessions.get(payload.sid);
+  if (!session) {
+    session = {
+      sessionId: payload.sid,
+      uid: payload.uid,
+      email: payload.email,
+      issuedAt: payload.iat,
+      lastActivityAt: payload.act,
+    };
+    adminSessions.set(payload.sid, session);
+  }
+  if (session.uid !== uid) {
     return { valid: false, expired: false, remainingSeconds: 0 };
   }
+
   const now = Date.now();
   const timeoutMs = persistedSecurityConfig.idleTimeoutMinutes * 60_000;
   const elapsed = now - session.lastActivityAt;
   if (elapsed > timeoutMs) {
     adminSessions.delete(payload.sid);
+    revokedSessionIds.add(payload.sid);
     return { valid: false, expired: true, remainingSeconds: 0 };
   }
+
+  let refreshedToken: string | undefined;
   if (slideActivity) {
     session.lastActivityAt = now;
+    refreshedToken = signAdminSessionToken(session);
   }
   const remainingSeconds = Math.max(
     1,
     Math.ceil((timeoutMs - (slideActivity ? 0 : elapsed)) / 1000)
   );
-  return { valid: true, expired: false, remainingSeconds };
+  return { valid: true, expired: false, remainingSeconds, refreshedToken };
 }
 
 // ---------------------------------------------------------------------------
@@ -695,6 +721,15 @@ interface AuthenticatedRequest extends Request {
   adminIdentity?: DecodedIdToken;
 }
 
+function tryExtractHost(rawUrl: string | undefined): string {
+  if (!rawUrl || !rawUrl.includes('://')) return '';
+  try {
+    return new URL(rawUrl).host.toLowerCase();
+  } catch {
+    return '';
+  }
+}
+
 function verifySameOrigin(req: Request, res: Response, next: NextFunction): void {
   if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
     next();
@@ -709,17 +744,34 @@ function verifySameOrigin(req: Request, res: Response, next: NextFunction): void
 
   const originHeader = req.headers.origin;
   if (typeof originHeader === 'string' && originHeader.length > 0) {
-    try {
-      const originHost = new URL(originHeader).host.toLowerCase();
-      const requestHost = String(req.headers['x-forwarded-host'] || req.headers.host || '').toLowerCase();
-      const configuredAppUrl = process.env.APP_URL ? new URL(process.env.APP_URL).host.toLowerCase() : '';
-      const allowedHosts = new Set([requestHost, configuredAppUrl].filter(Boolean));
-      if (!allowedHosts.has(originHost)) {
-        res.status(403).json({ ok: false, error: 'Untrusted request origin' });
-        return;
-      }
-    } catch {
+    const originHost = tryExtractHost(originHeader);
+    if (!originHost) {
       res.status(403).json({ ok: false, error: 'Invalid origin header' });
+      return;
+    }
+
+    const allowedHosts = new Set<string>();
+    const forwardedHostRaw = String(req.headers['x-forwarded-host'] || '');
+    forwardedHostRaw
+      .split(',')
+      .map((h) => h.trim().toLowerCase())
+      .filter(Boolean)
+      .forEach((h) => allowedHosts.add(h));
+
+    if (req.headers.host) {
+      allowedHosts.add(String(req.headers.host).trim().toLowerCase());
+    }
+    if (req.hostname) {
+      allowedHosts.add(req.hostname.toLowerCase());
+    }
+
+    const configuredAppHost = tryExtractHost(process.env.APP_URL);
+    if (configuredAppHost) {
+      allowedHosts.add(configuredAppHost);
+    }
+
+    if (!allowedHosts.has(originHost)) {
+      res.status(403).json({ ok: false, error: 'Untrusted request origin' });
       return;
     }
   }
@@ -1033,6 +1085,7 @@ async function startServer() {
       const check = inspectAdminSession(twoFactorToken, identity.uid, identity.email!, true);
       res.json({
         ok: true,
+        twoFactorToken: check.refreshedToken,
         idleTimeoutMinutes: persistedSecurityConfig.idleTimeoutMinutes,
         remainingSeconds: check.remainingSeconds,
       });
@@ -1049,6 +1102,7 @@ async function startServer() {
         const payload = verifySignedTokenPayload(twoFactorToken);
         if (payload && payload.uid === identity.uid) {
           adminSessions.delete(payload.sid);
+          revokedSessionIds.add(payload.sid);
         }
       }
       pendingEnrollments.delete(identity.uid);
