@@ -643,19 +643,30 @@ export const SiteDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       handleFirestoreError(err, OperationType.CREATE, `bookedSlots/${slotId}`);
     }
 
+    const cleanClientName = clampString(payload.clientName, 120) || 'Visitor';
+    const cleanClientEmail = clampString(payload.clientEmail, 180);
+    const cleanCompany = clampString(payload.company, 140);
+    const cleanEnvironment = clampString(payload.environment, 100) || 'Atlassian Cloud';
+    const cleanAgendaId = clampString(payload.agendaId, 128);
+    const cleanAgendaTitle = clampString(payload.agendaTitle, 160) || 'Discovery Call';
+    const cleanDate = clampString(payload.date, 20);
+    const cleanTime = clampString(payload.time, 10);
+    const cleanTimezone = clampString(payload.timezone, 80) || 'UTC (GMT+0)';
+    const cleanNotes = clampString(payload.notes, 2000);
+
     try {
       await setDoc(doc(db, 'bookings', bookingId), {
         referenceCode,
-        clientName: clampString(payload.clientName, 120) || 'Visitor',
-        clientEmail: clampString(payload.clientEmail, 180),
-        company: clampString(payload.company, 140),
-        environment: clampString(payload.environment, 100) || 'Atlassian Cloud',
-        agendaId: clampString(payload.agendaId, 128),
-        agendaTitle: clampString(payload.agendaTitle, 160) || 'Discovery Call',
-        date: clampString(payload.date, 20),
-        time: clampString(payload.time, 10),
-        timezone: clampString(payload.timezone, 80) || 'UTC (GMT+0)',
-        notes: clampString(payload.notes, 2000),
+        clientName: cleanClientName,
+        clientEmail: cleanClientEmail,
+        company: cleanCompany,
+        environment: cleanEnvironment,
+        agendaId: cleanAgendaId,
+        agendaTitle: cleanAgendaTitle,
+        date: cleanDate,
+        time: cleanTime,
+        timezone: cleanTimezone,
+        notes: cleanNotes,
         status: 'pending',
         adminNotes: '',
         createdAt: serverTimestamp(),
@@ -665,21 +676,47 @@ export const SiteDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       handleFirestoreError(err, OperationType.CREATE, `bookings/${bookingId}`);
     }
 
+    try {
+      await fetch('/api/notify-booking', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          referenceCode,
+          clientName: cleanClientName,
+          clientEmail: cleanClientEmail,
+          company: cleanCompany,
+          environment: cleanEnvironment,
+          agendaTitle: cleanAgendaTitle,
+          date: cleanDate,
+          time: cleanTime,
+          timezone: cleanTimezone,
+          notes: cleanNotes,
+        }),
+      });
+    } catch (notifyErr) {
+      console.warn('Booking email notification skipped or failed:', notifyErr);
+    }
+
     return referenceCode;
   };
 
   const submitInquiry: SiteDataContextValue['submitInquiry'] = async (payload) => {
     const referenceCode = `IA-${Math.floor(100000 + Math.random() * 900000)}`;
     const inquiryId = sanitizeId(`${referenceCode}-${Date.now()}`, 'inquiry');
+    const cleanName = clampString(payload.name, 120) || 'Visitor';
+    const cleanEmail = clampString(payload.email, 180);
+    const cleanDeployment = clampString(payload.deployment, 80) || 'Cloud';
+    const cleanScope = clampString(payload.scope, 160);
+    const cleanMessage = clampString(payload.message, 3000);
 
     try {
       await setDoc(doc(db, 'inquiries', inquiryId), {
         referenceCode,
-        name: clampString(payload.name, 120) || 'Visitor',
-        email: clampString(payload.email, 180),
-        deployment: clampString(payload.deployment, 80) || 'Cloud',
-        scope: clampString(payload.scope, 160),
-        message: clampString(payload.message, 3000),
+        name: cleanName,
+        email: cleanEmail,
+        deployment: cleanDeployment,
+        scope: cleanScope,
+        message: cleanMessage,
         status: 'new',
         adminNotes: '',
         createdAt: serverTimestamp(),
@@ -687,6 +724,23 @@ export const SiteDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       });
     } catch (err) {
       handleFirestoreError(err, OperationType.CREATE, `inquiries/${inquiryId}`);
+    }
+
+    try {
+      await fetch('/api/notify-inquiry', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          referenceCode,
+          name: cleanName,
+          email: cleanEmail,
+          deployment: cleanDeployment,
+          scope: cleanScope,
+          message: cleanMessage,
+        }),
+      });
+    } catch (notifyErr) {
+      console.warn('Inquiry email notification skipped or failed:', notifyErr);
     }
 
     return referenceCode;
