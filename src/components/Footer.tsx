@@ -1,14 +1,11 @@
 import React from 'react';
 import { ArrowUp, Lock } from 'lucide-react';
-import { Language } from '../types/index.ts';
 
 interface FooterProps {
-  lang: Language;
   onOpenAdmin?: () => void;
 }
 
-export const Footer: React.FC<FooterProps> = ({ lang, onOpenAdmin }) => {
-  const isEn = lang === 'en';
+export const Footer: React.FC<FooterProps> = ({ onOpenAdmin }) => {
 
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -27,7 +24,7 @@ export const Footer: React.FC<FooterProps> = ({ lang, onOpenAdmin }) => {
           <span>·</span>
           <span>© {new Date().getFullYear()}</span>
           <span>·</span>
-          <span>{isEn ? 'Jira Expert · Alluvium Engineering' : 'Jira Expert · Інженерна команда Alluvium'}</span>
+          <span>Jira Expert · Alluvium Engineering</span>
         </div>
 
         {/* Links & Back to Top */}
@@ -63,7 +60,7 @@ export const Footer: React.FC<FooterProps> = ({ lang, onOpenAdmin }) => {
             type="button"
             className="inline-flex items-center gap-1.5 hover:text-neutral-900 dark:hover:text-white transition-colors cursor-pointer"
           >
-            <span>{isEn ? 'Back to top' : 'Догори'}</span>
+            <span>Back to top</span>
             <ArrowUp className="w-3.5 h-3.5" />
           </button>
         </div>

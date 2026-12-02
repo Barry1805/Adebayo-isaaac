@@ -1,14 +1,8 @@
 import React, { useState } from 'react';
 import { ShieldCheck, ArrowUpRight, Check, ExternalLink, Award, Copy, CheckCheck } from 'lucide-react';
 import { useSiteData } from '../context/SiteDataContext.tsx';
-import { Language } from '../types/index.ts';
 
-interface CredentialsProps {
-  lang: Language;
-}
-
-export const Credentials: React.FC<CredentialsProps> = ({ lang }) => {
-  const isEn = lang === 'en';
+export const Credentials: React.FC = () => {
   const { certifications } = useSiteData();
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
@@ -26,15 +20,13 @@ export const Credentials: React.FC<CredentialsProps> = ({ lang }) => {
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10 md:mb-12">
           <div>
             <div className="text-xs font-mono uppercase tracking-wider text-blue-600 dark:text-blue-400 mb-2">
-              {isEn ? 'CREDENTIALS OVERVIEW' : 'ОГЛЯД СЕРТИФІКАЦІЇ'}
+              CREDENTIALS OVERVIEW
             </div>
             <h2 className="text-2xl sm:text-3xl md:text-4xl font-semibold text-neutral-900 dark:text-neutral-100 tracking-tight">
-              {isEn ? 'Certified depth, practical range.' : 'Сертифікована глибина, практичний діапазон.'}
+              Certified depth, practical range.
             </h2>
             <p className="text-sm sm:text-base text-neutral-600 dark:text-neutral-400 mt-2 max-w-2xl">
-              {isEn
-                ? 'Official certifications validated by Atlassian University and CertMetrics transcript registry.'
-                : 'Офіційні сертифікації, підтверджені Atlassian University та публічним реєстром CertMetrics.'}
+              Official certifications validated by Atlassian University and CertMetrics transcript registry.
             </p>
           </div>
 
@@ -44,7 +36,7 @@ export const Credentials: React.FC<CredentialsProps> = ({ lang }) => {
             rel="noopener noreferrer"
             className="w-fit inline-flex items-center gap-2 px-4 py-2 text-xs font-mono text-neutral-700 dark:text-neutral-300 hover:text-blue-600 dark:hover:text-blue-400 border border-neutral-300 dark:border-neutral-700 rounded bg-white/92 dark:bg-[#15171e]/92 transition-colors whitespace-nowrap shrink-0 shadow-xs"
           >
-            <span>{isEn ? 'Verify credentials on LinkedIn' : 'Переглянути сертифікати в LinkedIn'}</span>
+            <span>Verify credentials on LinkedIn</span>
             <ExternalLink className="w-3.5 h-3.5" />
           </a>
         </div>
@@ -97,20 +89,20 @@ export const Credentials: React.FC<CredentialsProps> = ({ lang }) => {
 
               {/* Verify affordance */}
               <div className="flex items-center gap-3 shrink-0 pl-8 sm:pl-10 md:pl-0">
-                {cert.verifyUrl ? (
+                {cert.verifyUrl && /^https?:\/\//i.test(cert.verifyUrl.trim()) ? (
                   <a
-                    href={cert.verifyUrl}
+                    href={cert.verifyUrl.trim()}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-neutral-700 dark:text-neutral-300 hover:text-blue-600 dark:hover:text-blue-400 border border-neutral-200 dark:border-neutral-700 hover:border-neutral-400 rounded transition-colors whitespace-nowrap"
                   >
-                    <span>{isEn ? 'Verify' : 'Перевірити'}</span>
+                    <span>Verify</span>
                     <ArrowUpRight className="w-3.5 h-3.5" />
                   </a>
                 ) : (
                   <span className="inline-flex items-center gap-1.5 px-3 py-1 text-xs text-emerald-600 dark:text-emerald-400 font-mono whitespace-nowrap">
                     <Check className="w-3.5 h-3.5 shrink-0" />
-                    <span>{isEn ? 'Certificate on file' : 'Сертифікат у наявності'}</span>
+                    <span>Certificate on file</span>
                   </span>
                 )}
               </div>

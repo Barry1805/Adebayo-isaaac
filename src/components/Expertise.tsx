@@ -11,14 +11,8 @@ import {
   ChevronUp
 } from 'lucide-react';
 import { useSiteData } from '../context/SiteDataContext.tsx';
-import { Language } from '../types/index.ts';
 
-interface ExpertiseProps {
-  lang: Language;
-}
-
-export const Expertise: React.FC<ExpertiseProps> = ({ lang }) => {
-  const isEn = lang === 'en';
+export const Expertise: React.FC = () => {
   const { pillars, startingPoints } = useSiteData();
   const [expandedStartingPoint, setExpandedStartingPoint] = useState<string | null>('jsm-portals');
 
@@ -36,15 +30,13 @@ export const Expertise: React.FC<ExpertiseProps> = ({ lang }) => {
         {/* Section Header */}
         <div className="max-w-3xl mb-12 md:mb-16">
           <div className="text-xs font-mono uppercase tracking-wider text-blue-600 dark:text-blue-400 mb-2">
-            {isEn ? 'CORE EXPERTISE' : 'ЕКСПЕРТИЗА'}
+            CORE EXPERTISE
           </div>
           <h2 className="text-2xl sm:text-3xl md:text-4xl font-semibold text-neutral-900 dark:text-neutral-100 tracking-tight">
-            {isEn ? 'Configure less. Make the system operable.' : 'Мінімум зайвих налаштувань. Максимум керованості.'}
+            Configure less. Make the system operable.
           </h2>
           <p className="text-base sm:text-lg text-neutral-600 dark:text-neutral-400 mt-4 leading-relaxed">
-            {isEn
-              ? 'The work sits between platform architecture and day-to-day operations. The objective is not more Jira — it is a clearer way for teams to work.'
-              : 'Моя робота лежить на перетині архітектури платформи та щоденних операційних процесів. Мета — не "більше Jira", а прозорий і зручний спосіб взаємодії команд.'}
+            The work sits between platform architecture and day-to-day operations. The objective is not more Jira — it is a clearer way for teams to work.
           </p>
         </div>
 
@@ -66,15 +58,15 @@ export const Expertise: React.FC<ExpertiseProps> = ({ lang }) => {
               </div>
 
               <h3 className="text-lg font-semibold text-neutral-900 dark:text-neutral-100 mb-2">
-                {pillar.title[lang]}
+                {pillar.title.en}
               </h3>
 
               <p className="text-sm text-neutral-600 dark:text-neutral-400 mb-6 leading-relaxed flex-1">
-                {pillar.description[lang]}
+                {pillar.description.en}
               </p>
 
               <div className="space-y-2.5 pt-4 border-t border-neutral-100 dark:border-neutral-800/80 mt-auto">
-                {pillar.items[lang].map((item, i) => (
+                {pillar.items.en.map((item, i) => (
                   <div key={i} className="flex items-start gap-2.5 text-xs sm:text-sm text-neutral-700 dark:text-neutral-300">
                     <CheckCircle2 className="w-4 h-4 text-blue-500 shrink-0 mt-0.5" />
                     <span>{item}</span>
@@ -89,15 +81,13 @@ export const Expertise: React.FC<ExpertiseProps> = ({ lang }) => {
         <div className="border border-neutral-200 dark:border-neutral-800 rounded-lg bg-white dark:bg-[#161619] p-6 sm:p-8">
           <div className="mb-6">
             <div className="text-xs font-mono uppercase tracking-wider text-neutral-500 dark:text-neutral-400 mb-1">
-              {isEn ? 'COMMON SYMPTOMS' : 'ТИПОВІ ТОЧКИ ВХОДУ'}
+              COMMON SYMPTOMS
             </div>
             <h3 className="text-lg sm:text-xl font-semibold text-neutral-900 dark:text-neutral-100">
-              {isEn ? 'Typical starting points' : 'З чого зазвичай починається співпраця'}
+              Typical starting points
             </h3>
             <p className="text-xs sm:text-sm text-neutral-500 dark:text-neutral-400 mt-1">
-              {isEn
-                ? 'These recurring patterns signal that Jira has outgrown its initial ad-hoc setup.'
-                : 'Ці повторювані ознаки вказують на те, що налаштування системи переросли початковий формат.'}
+              These recurring patterns signal that Jira has outgrown its initial ad-hoc setup.
             </p>
           </div>
 
@@ -116,7 +106,7 @@ export const Expertise: React.FC<ExpertiseProps> = ({ lang }) => {
                   >
                     <span className="flex items-center gap-2">
                       <HelpCircle className="w-4 h-4 text-blue-500 shrink-0" />
-                      <span>{sp.title[lang]}</span>
+                      <span>{sp.title.en}</span>
                     </span>
                     {isExpanded ? (
                       <ChevronUp className="w-4 h-4 text-neutral-400 shrink-0" />
@@ -128,11 +118,11 @@ export const Expertise: React.FC<ExpertiseProps> = ({ lang }) => {
                   {isExpanded && (
                     <div className="px-4 pb-4 pt-1 border-t border-neutral-100 dark:border-neutral-800 text-xs sm:text-sm space-y-3">
                       <div className="text-neutral-600 dark:text-neutral-400 leading-relaxed">
-                        <strong className="text-neutral-900 dark:text-neutral-200">{isEn ? 'Symptom:' : 'Проблема:'}</strong>{' '}
-                        {sp.description[lang]}
+                        <strong className="text-neutral-900 dark:text-neutral-200">Symptom:</strong>{' '}
+                        {sp.description.en}
                       </div>
                       <div className="p-3 rounded bg-blue-50/60 dark:bg-blue-950/20 text-blue-950 dark:text-blue-100 border border-blue-200/60 dark:border-blue-900/40 text-xs font-mono">
-                        <strong className="font-semibold">{isEn ? 'Remedy:' : 'Рішення:'}</strong> {sp.remedy[lang]}
+                        <strong className="font-semibold">Remedy:</strong> {sp.remedy.en}
                       </div>
                     </div>
                   )}

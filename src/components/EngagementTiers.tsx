@@ -1,15 +1,12 @@
 import React from 'react';
 import { ArrowUpRight, CheckCircle2 } from 'lucide-react';
 import { useSiteData } from '../context/SiteDataContext.tsx';
-import { Language } from '../types/index.ts';
 
 interface EngagementTiersProps {
-  lang: Language;
   onSelectTier: (tierTitle: string) => void;
 }
 
-export const EngagementTiers: React.FC<EngagementTiersProps> = ({ lang, onSelectTier }) => {
-  const isEn = lang === 'en';
+export const EngagementTiers: React.FC<EngagementTiersProps> = ({ onSelectTier }) => {
   const { engagementTiers } = useSiteData();
 
   return (
@@ -19,15 +16,13 @@ export const EngagementTiers: React.FC<EngagementTiersProps> = ({ lang, onSelect
         {/* Section Header */}
         <div className="max-w-3xl mb-10 md:mb-14">
           <div className="text-xs font-mono uppercase tracking-wider text-blue-600 dark:text-blue-400 mb-2">
-            {isEn ? 'ENGAGEMENT MODELS' : 'ФОРМАТИ СПІВПРАЦІ'}
+            ENGAGEMENT MODELS
           </div>
           <h2 className="text-2xl sm:text-3xl md:text-4xl font-semibold text-neutral-900 dark:text-neutral-100 tracking-tight">
-            {isEn ? 'Start with the level of certainty you need.' : 'Почніть із комфортного для вас рівня визначеності.'}
+            Start with the level of certainty you need.
           </h2>
           <p className="text-sm sm:text-base text-neutral-600 dark:text-neutral-400 mt-2">
-            {isEn
-              ? 'From focused platform advisory to end-to-end architectural delivery, engagements are structured around clear deliverables.'
-              : 'Від точкових консультацій до повного інженерного впровадження — співпраця будується навколо чітких результатів.'}
+            From focused platform advisory to end-to-end architectural delivery, engagements are structured around clear deliverables.
           </p>
         </div>
 
@@ -45,19 +40,19 @@ export const EngagementTiers: React.FC<EngagementTiersProps> = ({ lang, onSelect
                 </div>
 
                 <h3 className="text-base sm:text-lg font-semibold text-neutral-900 dark:text-neutral-100 mb-2 lg:min-h-[3.25rem]">
-                  {tier.title[lang]}
+                  {tier.title.en}
                 </h3>
 
                 <p className="text-xs sm:text-sm text-neutral-600 dark:text-neutral-400 mb-4 leading-relaxed lg:min-h-[5.5rem]">
-                  {tier.description[lang]}
+                  {tier.description.en}
                 </p>
 
                 <div className="pt-2 pb-4 mt-auto">
                   <div className="text-[11px] font-mono uppercase text-neutral-400 mb-2">
-                    {isEn ? 'Key Deliverables' : 'Ключові результати'}
+                    Key Deliverables
                   </div>
                   <div className="space-y-2">
-                    {tier.deliverables[lang].map((item, idx) => (
+                    {tier.deliverables.en.map((item, idx) => (
                       <div key={idx} className="flex items-start gap-2 text-xs text-neutral-700 dark:text-neutral-300">
                         <CheckCircle2 className="w-3.5 h-3.5 text-blue-500 shrink-0 mt-0.5" />
                         <span>{item}</span>
@@ -69,11 +64,11 @@ export const EngagementTiers: React.FC<EngagementTiersProps> = ({ lang, onSelect
 
               <div className="pt-4 border-t border-neutral-200 dark:border-neutral-800">
                 <button
-                  onClick={() => onSelectTier(tier.title[lang])}
+                  onClick={() => onSelectTier(tier.title.en)}
                   type="button"
                   className="w-full inline-flex items-center justify-center gap-1.5 py-2 px-3 text-xs font-medium text-neutral-800 dark:text-neutral-200 hover:text-blue-600 dark:hover:text-blue-400 border border-neutral-300 dark:border-neutral-700 hover:border-blue-500 rounded bg-white dark:bg-neutral-800/80 transition-colors"
                 >
-                  <span>{isEn ? 'Select this scope' : 'Обрати цей формат'}</span>
+                  <span>Select this scope</span>
                   <ArrowUpRight className="w-3.5 h-3.5" />
                 </button>
               </div>

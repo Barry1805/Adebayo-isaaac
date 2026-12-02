@@ -15,6 +15,10 @@ service cloud.firestore {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
+    function isValidSlotId(id) {
+      return isValidId(id) && id.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}__[a-zA-Z0-9_-]{2,12}$');
+    }
+
     function incoming() {
       return request.resource.data;
     }
@@ -46,6 +50,26 @@ service cloud.firestore {
 
     function isBoundedString(val, maxLen) {
       return val is string && val.size() <= maxLen;
+    }
+
+    function isValidEmailFormat(val) {
+      return val is string
+        && val.size() >= 5
+        && val.size() <= 180
+        && val.matches('^[a-zA-Z0-9._%+\\-]+@[a-zA-Z0-9.\\-]+\\.[a-zA-Z]{2,}$');
+    }
+
+    function isValidDateString(val) {
+      return isNonEmptyString(val, 10, 20) && val.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isValidTimeString(val) {
+      return isNonEmptyString(val, 4, 10) && val.matches('^[0-9]{1,2}:[0-9]{2}(\\s?(AM|PM))?$');
+    }
+
+    function isSafeHttpUrlOrEmpty(val) {
+      return isBoundedString(val, 400)
+        && (val == '' || val.matches('^https?://[^\\s<>"]+$'));
     }
 
     function isValidStringList(arr, maxItems) {
@@ -98,15 +122,15 @@ service cloud.firestore {
     function isValidBooking(data) {
       return data.keys().hasAll(['referenceCode', 'clientName', 'clientEmail', 'company', 'environment', 'agendaId', 'agendaTitle', 'date', 'time', 'timezone', 'notes', 'status', 'adminNotes', 'createdAt', 'updatedAt'])
         && data.keys().hasOnly(['referenceCode', 'clientName', 'clientEmail', 'company', 'environment', 'agendaId', 'agendaTitle', 'date', 'time', 'timezone', 'notes', 'status', 'adminNotes', 'createdAt', 'updatedAt'])
-        && isNonEmptyString(data.referenceCode, 3, 32) && data.referenceCode.matches('^[A-Z0-9-]+$')
+        && isNonEmptyString(data.referenceCode, 8, 32) && data.referenceCode.matches('^DISC-[0-9]{6}$')
         && isNonEmptyString(data.clientName, 1, 120)
-        && isNonEmptyString(data.clientEmail, 3, 180)
+        && isValidEmailFormat(data.clientEmail)
         && isBoundedString(data.company, 140)
         && isNonEmptyString(data.environment, 2, 100)
         && isBoundedString(data.agendaId, 128)
         && isNonEmptyString(data.agendaTitle, 2, 160)
-        && isNonEmptyString(data.date, 8, 20)
-        && isNonEmptyString(data.time, 4, 10)
+        && isValidDateString(data.date)
+        && isValidTimeString(data.time)
         && isNonEmptyString(data.timezone, 2, 80)
         && isBoundedString(data.notes, 2000)
         && data.status in ['pending', 'confirmed', 'completed', 'cancelled']
@@ -118,17 +142,17 @@ service cloud.firestore {
     function isValidBookedSlot(data) {
       return data.keys().hasAll(['date', 'time', 'createdAt'])
         && data.keys().hasOnly(['date', 'time', 'createdAt'])
-        && isNonEmptyString(data.date, 8, 20)
-        && isNonEmptyString(data.time, 4, 10)
+        && isValidDateString(data.date)
+        && isValidTimeString(data.time)
         && data.createdAt is timestamp;
     }
 
     function isValidInquiry(data) {
       return data.keys().hasAll(['referenceCode', 'name', 'email', 'deployment', 'scope', 'message', 'status', 'adminNotes', 'createdAt', 'updatedAt'])
         && data.keys().hasOnly(['referenceCode', 'name', 'email', 'deployment', 'scope', 'message', 'status', 'adminNotes', 'createdAt', 'updatedAt'])
-        && isNonEmptyString(data.referenceCode, 3, 32) && data.referenceCode.matches('^[A-Z0-9-]+$')
+        && isNonEmptyString(data.referenceCode, 6, 32) && data.referenceCode.matches('^IA-[0-9]{6}$')
         && isNonEmptyString(data.name, 1, 120)
-        && isNonEmptyString(data.email, 3, 180)
+        && isValidEmailFormat(data.email)
         && isNonEmptyString(data.deployment, 2, 80)
         && isBoundedString(data.scope, 160)
         && isNonEmptyString(data.message, 10, 3000)
@@ -169,7 +193,7 @@ service cloud.firestore {
         && isNonEmptyString(data.number, 1, 10)
         && isNonEmptyString(data.title, 3, 200)
         && isBoundedString(data.code, 40)
-        && isBoundedString(data.verifyUrl, 400)
+        && isSafeHttpUrlOrEmpty(data.verifyUrl)
         && isNonEmptyString(data.issuedBy, 2, 120)
         && isValidStringList(data.skills, 10)
         && data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 999
@@ -222,7 +246,7 @@ service cloud.firestore {
     function isValidAdminRole(data) {
       return data.keys().hasAll(['email', 'role', 'createdAt'])
         && data.keys().hasOnly(['email', 'role', 'createdAt'])
-        && isNonEmptyString(data.email, 3, 180)
+        && isValidEmailFormat(data.email)
         && data.role == 'admin'
         && data.createdAt is timestamp;
     }
@@ -292,10 +316,10 @@ service cloud.firestore {
 
     // Non-PII Booked Slot Locks (Public read & create, Admin delete)
     match /bookedSlots/{slotId} {
-      allow get: if isValidId(slotId);
+      allow get: if isValidSlotId(slotId);
       allow list: if true;
-      allow create: if isValidId(slotId) && isValidBookedSlot(incoming()) && incoming().createdAt == request.time;
-      allow delete: if isValidId(slotId) && isAdmin();
+      allow create: if isValidSlotId(slotId) && isValidBookedSlot(incoming()) && incoming().createdAt == request.time;
+      allow delete: if isValidSlotId(slotId) && isAdmin();
     }
 
     // Contact Brief Inquiries (Visitor create, Admin read/update/delete — PII protected)

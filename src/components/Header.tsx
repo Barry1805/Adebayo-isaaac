@@ -1,10 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Sun, Moon, Menu, X, ArrowUpRight } from 'lucide-react';
-import { Language } from '../types/index.ts';
 
 interface HeaderProps {
-  lang: Language;
-  onToggleLang: () => void;
   isDark: boolean;
   onToggleTheme: () => void;
   onOpenContact: (topic?: string) => void;
@@ -12,8 +9,6 @@ interface HeaderProps {
 }
 
 export const Header: React.FC<HeaderProps> = ({
-  lang,
-  onToggleLang,
   isDark,
   onToggleTheme,
   onOpenContact,
@@ -31,11 +26,11 @@ export const Header: React.FC<HeaderProps> = ({
   }, []);
 
   const navItems = [
-    { href: '#work', label: lang === 'en' ? 'Work' : 'Проєкти' },
-    { href: '#expertise', label: lang === 'en' ? 'Expertise' : 'Експертиза' },
-    { href: '#credentials', label: lang === 'en' ? 'Credentials' : 'Сертифікати' },
-    { href: '#about', label: lang === 'en' ? 'About' : 'Про мене' },
-    { href: '#contact', label: lang === 'en' ? 'Contact' : 'Контакти' },
+    { href: '#work', label: 'Work' },
+    { href: '#expertise', label: 'Expertise' },
+    { href: '#credentials', label: 'Credentials' },
+    { href: '#about', label: 'About' },
+    { href: '#contact', label: 'Contact' },
   ];
 
   return (
@@ -71,17 +66,6 @@ export const Header: React.FC<HeaderProps> = ({
 
         {/* Zone 3: 1 primary action + utility switches */}
         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-          {/* Language Toggle */}
-          <button
-            onClick={onToggleLang}
-            type="button"
-            className="px-2.5 py-1 text-xs font-mono font-medium rounded border border-neutral-300 dark:border-neutral-700 hover:border-neutral-400 dark:hover:border-neutral-500 text-neutral-700 dark:text-neutral-300 transition-colors whitespace-nowrap shrink-0"
-            title={lang === 'en' ? 'Switch to Ukrainian' : 'Перемкнути на англійську'}
-            aria-label="Toggle language"
-          >
-            {lang === 'en' ? 'UK' : 'EN'}
-          </button>
-
           {/* Theme Toggle */}
           <button
             onClick={onToggleTheme}
@@ -99,7 +83,7 @@ export const Header: React.FC<HeaderProps> = ({
             type="button"
             className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-500 rounded transition-colors whitespace-nowrap shrink-0 shadow-xs cursor-pointer"
           >
-            <span>{lang === 'en' ? 'Book a Call' : 'Забронювати дзвінок'}</span>
+            <span>Book a Call</span>
             <ArrowUpRight className="w-3.5 h-3.5" />
           </button>
 
@@ -140,8 +124,7 @@ export const Header: React.FC<HeaderProps> = ({
               type="button"
               className="w-full flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded transition-colors shadow-xs"
             >
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-              <span>{lang === 'en' ? 'Book a Discovery Call' : 'Забронювати дзвінок'}</span>
+              <span>Book a Discovery Call</span>
               <ArrowUpRight className="w-4 h-4" />
             </button>
           </div>

@@ -1,19 +1,13 @@
 import React from 'react';
 import { CheckCircle2, ExternalLink } from 'lucide-react';
 import { useSiteData } from '../context/SiteDataContext.tsx';
-import { Language } from '../types/index.ts';
 
-interface AboutProps {
-  lang: Language;
-}
-
-export const About: React.FC<AboutProps> = ({ lang }) => {
-  const isEn = lang === 'en';
+export const About: React.FC = () => {
   const { profileContent } = useSiteData();
 
   const principles = profileContent.principles.map((p) => ({
-    title: isEn ? p.titleEn : (p.titleUk || p.titleEn),
-    desc: isEn ? p.descEn : (p.descUk || p.descEn),
+    title: p.titleEn,
+    desc: p.descEn,
   }));
 
   return (
@@ -23,10 +17,10 @@ export const About: React.FC<AboutProps> = ({ lang }) => {
         {/* Section Header */}
         <div className="max-w-3xl mb-10 md:mb-14">
           <div className="text-xs font-mono uppercase tracking-wider text-blue-600 dark:text-blue-400 mb-2">
-            {isEn ? 'ABOUT & PHILOSOPHY' : 'ПРО МЕНЕ ТА ПІДХІД'}
+            ABOUT & PHILOSOPHY
           </div>
           <h2 className="text-2xl sm:text-3xl md:text-4xl font-semibold text-neutral-900 dark:text-neutral-100 tracking-tight">
-            {isEn ? profileContent.aboutHeadlineEn : (profileContent.aboutHeadlineUk || profileContent.aboutHeadlineEn)}
+            {profileContent.aboutHeadlineEn}
           </h2>
         </div>
 
@@ -50,11 +44,11 @@ export const About: React.FC<AboutProps> = ({ lang }) => {
 
             <div className="w-full p-4 rounded border border-neutral-200 dark:border-neutral-800 bg-white/92 dark:bg-[#15171e]/92 space-y-2 text-xs">
               <div className="flex items-center justify-between text-neutral-500">
-                <span>{isEn ? 'Role' : 'Посада'}:</span>
+                <span>Role:</span>
                 <span className="font-medium text-neutral-800 dark:text-neutral-200">Jira Expert</span>
               </div>
               <div className="flex items-center justify-between text-neutral-500">
-                <span>{isEn ? 'Affiliation' : 'Компанія'}:</span>
+                <span>Affiliation:</span>
                 <a
                   href="https://alluvium.net/"
                   target="_blank"
@@ -65,7 +59,7 @@ export const About: React.FC<AboutProps> = ({ lang }) => {
                 </a>
               </div>
               <div className="flex items-center justify-between text-neutral-500">
-                <span>{isEn ? 'Focus' : 'Спеціалізація'}:</span>
+                <span>Focus:</span>
                 <span className="font-mono text-emerald-600 dark:text-emerald-400 font-semibold">ITSM · Cloud Migration</span>
               </div>
             </div>
@@ -74,25 +68,21 @@ export const About: React.FC<AboutProps> = ({ lang }) => {
           {/* Detailed Narrative Bio */}
           <div className="md:col-span-7 lg:col-span-8 space-y-6 text-sm sm:text-base text-neutral-700 dark:text-neutral-300 leading-relaxed">
             <p className="text-base sm:text-lg font-medium text-neutral-900 dark:text-neutral-100 leading-normal">
-              {isEn ? profileContent.aboutLeadEn : (profileContent.aboutLeadUk || profileContent.aboutLeadEn)}
+              {profileContent.aboutLeadEn}
             </p>
 
             <p>
-              {isEn
-                ? 'My focus is the operating model behind the configuration: fewer manual steps, cleaner data, lower license waste, and a platform your team can maintain after the engagement ends. As part of Alluvium, I guide organizations through Jira Service Management deployments, Server-to-Cloud migrations, custom automation rules, and governance hardening.'
-                : 'Мій фокус — операційна модель, що стоїть за налаштуваннями: мінімум ручних операцій, чисті дані, оптимізовані витрати на ліцензії та платформа, яку команда може підтримувати самостійно. Разом із Alluvium я допомагаю впроваджувати JSM, проводити міграції в Cloud та вибудовувати стандарти безпеки.'}
+              My focus is the operating model behind the configuration: fewer manual steps, cleaner data, lower license waste, and a platform your team can maintain after the engagement ends. As part of Alluvium, I guide organizations through Jira Service Management deployments, Server-to-Cloud migrations, custom automation rules, and governance hardening.
             </p>
 
             <p>
-              {isEn
-                ? 'Too many Atlassian setups degenerate into tool sprawl where engineers fight confusing validation rules and managers struggle to extract a coherent report. By aligning Jira and JSM with practical delivery rhythms, Atlassian becomes a catalyst for momentum rather than an administrative tax.'
-                : 'Занадто часто системи Atlassian перетворюються на лабіринт, де інженери змушені боротися із заплутаними екранами, а лідери не можуть отримати достовірні звіти. Налагоджуючи Jira та JSM відповідно до реальних ритмів розробки, ми робимо платформу надійним двигуном робочих процесів.'}
+              Too many Atlassian setups degenerate into tool sprawl where engineers fight confusing validation rules and managers struggle to extract a coherent report. By aligning Jira and JSM with practical delivery rhythms, Atlassian becomes a catalyst for momentum rather than an administrative tax.
             </p>
 
             {/* Principles Checklist */}
             <div className="pt-6 border-t border-neutral-200 dark:border-neutral-800 space-y-4">
               <div className="text-xs font-mono uppercase tracking-wider text-neutral-400">
-                {isEn ? 'Operating Principles' : 'Операційні принципи'}
+                Operating Principles
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

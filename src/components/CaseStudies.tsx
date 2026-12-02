@@ -1,24 +1,22 @@
 import React, { useState } from 'react';
 import { ArrowUpRight, CheckCircle, X, ArrowRight } from 'lucide-react';
 import { useSiteData } from '../context/SiteDataContext.tsx';
-import { CaseStudy, Language } from '../types/index.ts';
+import { CaseStudy } from '../types/index.ts';
 
 interface CaseStudiesProps {
-  lang: Language;
   onOpenContact: (topic?: string) => void;
 }
 
-export const CaseStudies: React.FC<CaseStudiesProps> = ({ lang, onOpenContact }) => {
-  const isEn = lang === 'en';
+export const CaseStudies: React.FC<CaseStudiesProps> = ({ onOpenContact }) => {
   const { caseStudies } = useSiteData();
   const [activeFilter, setActiveFilter] = useState<string>('all');
   const [selectedCase, setSelectedCase] = useState<CaseStudy | null>(null);
 
   const filters = [
-    { id: 'all', label: isEn ? 'All Engagements' : 'Всі кейси' },
-    { id: 'migration', label: isEn ? 'Delivery & Migrations' : 'Розробка та міграції' },
-    { id: 'itsm', label: isEn ? 'ITSM & Incident Ops' : 'ITSM та інциденти' },
-    { id: 'security', label: isEn ? 'Governance & Licensing' : 'Безпека та ліцензії' },
+    { id: 'all', label: 'All Engagements' },
+    { id: 'migration', label: 'Delivery & Migrations' },
+    { id: 'itsm', label: 'ITSM & Incident Ops' },
+    { id: 'security', label: 'Governance & Licensing' },
   ];
 
   const filteredCases = activeFilter === 'all'
@@ -32,15 +30,13 @@ export const CaseStudies: React.FC<CaseStudiesProps> = ({ lang, onOpenContact })
         {/* Section Header */}
         <div className="max-w-3xl mb-8">
           <div className="text-xs font-mono uppercase tracking-wider text-blue-600 dark:text-blue-400 mb-2">
-            {isEn ? 'SELECTED WORK & EXPERIENCE' : 'ОБРАНІ КЕЙСИ ТА ДОСВІД'}
+            SELECTED WORK & EXPERIENCE
           </div>
           <h2 className="text-2xl sm:text-3xl md:text-4xl font-semibold text-neutral-900 dark:text-neutral-100 tracking-tight">
-            {isEn ? 'Complex systems, made operable.' : 'Складні системи, зроблені керованими.'}
+            Complex systems, made operable.
           </h2>
           <p className="text-sm sm:text-base text-neutral-600 dark:text-neutral-400 mt-2">
-            {isEn
-              ? 'Anonymized engagements across regulated, service, and multi-team environments.'
-              : 'Анонімізовані проєкти у регульованих індустріях, сервісних організаціях та масштабованих середовищах.'}
+            Anonymized engagements across regulated, service, and multi-team environments.
           </p>
         </div>
 
@@ -84,7 +80,7 @@ export const CaseStudies: React.FC<CaseStudiesProps> = ({ lang, onOpenContact })
                   <div className="flex items-center gap-2">
                     <span className="font-semibold text-neutral-900 dark:text-neutral-100">{caseItem.number}</span>
                     <span>·</span>
-                    <span>{caseItem.sector[lang]}</span>
+                    <span>{caseItem.sector.en}</span>
                   </div>
                   {caseItem.metric && (
                     <span className="text-blue-600 dark:text-blue-400 font-semibold font-sans">
@@ -95,39 +91,39 @@ export const CaseStudies: React.FC<CaseStudiesProps> = ({ lang, onOpenContact })
 
                 {/* Case Study Title */}
                 <h3 className="text-lg sm:text-xl font-semibold text-neutral-950 dark:text-neutral-100 mb-6 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
-                  {caseItem.title[lang]}
+                  {caseItem.title.en}
                 </h3>
 
                 {/* 3-Part Narrative: Context / Intervention / Outcome */}
                 <div className="space-y-4 text-sm leading-relaxed mb-6">
                   <div>
                     <div className="text-xs font-mono uppercase text-neutral-400 dark:text-neutral-500 mb-1">
-                      {isEn ? 'Context' : 'Контекст'}
+                      Context
                     </div>
                     <p className="text-neutral-700 dark:text-neutral-300">
-                      {caseItem.context[lang]}
+                      {caseItem.context.en}
                     </p>
                   </div>
 
                   <div>
                     <div className="text-xs font-mono uppercase text-neutral-400 dark:text-neutral-500 mb-1">
-                      {isEn ? 'Intervention' : 'Що було зроблено'}
+                      Intervention
                     </div>
                     <p className="text-neutral-700 dark:text-neutral-300">
-                      {caseItem.intervention[lang]}
+                      {caseItem.intervention.en}
                     </p>
                   </div>
 
                   <div>
                     <div className="text-xs font-mono uppercase text-neutral-400 dark:text-neutral-500 mb-1">
-                      {isEn ? 'Outcome' : 'Результат'}
+                      Outcome
                     </div>
                     <p className="text-neutral-900 dark:text-neutral-100 font-medium">
-                      {caseItem.outcome[lang]}
+                      {caseItem.outcome.en}
                     </p>
                     {caseItem.metric && (
                       <div className="mt-1 text-xs text-blue-600 dark:text-blue-400 font-mono">
-                        {caseItem.metric.value} — {caseItem.metric.label[lang]}
+                        {caseItem.metric.value} — {caseItem.metric.label.en}
                       </div>
                     )}
                   </div>
@@ -149,7 +145,7 @@ export const CaseStudies: React.FC<CaseStudiesProps> = ({ lang, onOpenContact })
                   type="button"
                   className="inline-flex items-center gap-1 text-xs font-medium text-neutral-700 dark:text-neutral-300 hover:text-blue-600 dark:hover:text-blue-400 transition-colors whitespace-nowrap shrink-0 self-start sm:self-auto"
                 >
-                  <span>{isEn ? 'Technical Details' : 'Деталі архітектури'}</span>
+                  <span>Technical Details</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
@@ -169,10 +165,10 @@ export const CaseStudies: React.FC<CaseStudiesProps> = ({ lang, onOpenContact })
             <div className="flex items-start justify-between gap-4 mb-6 pb-4 border-b border-neutral-200 dark:border-neutral-800">
               <div>
                 <div className="text-xs font-mono text-blue-600 dark:text-blue-400 mb-1">
-                  CASE {selectedCase.number} · {selectedCase.sector[lang]}
+                  CASE {selectedCase.number} · {selectedCase.sector.en}
                 </div>
                 <h3 className="text-xl font-semibold text-neutral-900 dark:text-neutral-100">
-                  {selectedCase.title[lang]}
+                  {selectedCase.title.en}
                 </h3>
               </div>
               <button
@@ -188,19 +184,19 @@ export const CaseStudies: React.FC<CaseStudiesProps> = ({ lang, onOpenContact })
             <div className="space-y-6 text-sm text-neutral-700 dark:text-neutral-300 leading-relaxed">
               <div className="p-4 rounded bg-neutral-50 dark:bg-neutral-900/60 border border-neutral-200 dark:border-neutral-800">
                 <div className="text-xs font-mono text-neutral-400 mb-1 uppercase">
-                  {isEn ? 'Context & Problem Statement' : 'Контекст та проблема'}
+                  Context & Problem Statement
                 </div>
                 <p className="text-neutral-800 dark:text-neutral-200 font-medium">
-                  {selectedCase.context[lang]}
+                  {selectedCase.context.en}
                 </p>
               </div>
 
               <div>
                 <h4 className="text-xs font-mono uppercase tracking-wider text-neutral-400 mb-3">
-                  {isEn ? 'Technical Interventions & Operating Rules' : 'Технічні інтервенції та правила'}
+                  Technical Interventions & Operating Rules
                 </h4>
                 <ul className="space-y-2.5">
-                  {selectedCase.technicalHighlights[lang].map((highlight, idx) => (
+                  {selectedCase.technicalHighlights.en.map((highlight, idx) => (
                     <li key={idx} className="flex items-start gap-2.5 text-xs sm:text-sm">
                       <CheckCircle className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
                       <span>{highlight}</span>
@@ -211,21 +207,21 @@ export const CaseStudies: React.FC<CaseStudiesProps> = ({ lang, onOpenContact })
 
               <div className="p-4 rounded bg-blue-50/60 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-900/40">
                 <div className="text-xs font-mono text-blue-700 dark:text-blue-400 mb-1 uppercase">
-                  {isEn ? 'Business & Governance Outcome' : 'Бізнесовий та комплаєнс результат'}
+                  Business & Governance Outcome
                 </div>
                 <p className="text-neutral-900 dark:text-neutral-100 font-medium">
-                  {selectedCase.outcome[lang]}
+                  {selectedCase.outcome.en}
                 </p>
                 {selectedCase.metric && (
                   <div className="mt-2 text-xs font-mono text-blue-600 dark:text-blue-400">
-                    Key Metric: {selectedCase.metric.value} ({selectedCase.metric.label[lang]})
+                    Key Metric: {selectedCase.metric.value} ({selectedCase.metric.label.en})
                   </div>
                 )}
               </div>
 
               <div>
                 <div className="text-xs font-mono uppercase text-neutral-400 mb-2">
-                  {isEn ? 'Stack & Integrations' : 'Стек інструментів'}
+                  Stack & Integrations
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {selectedCase.tools.map((tool, idx) => (
@@ -243,17 +239,17 @@ export const CaseStudies: React.FC<CaseStudiesProps> = ({ lang, onOpenContact })
             {/* Modal Footer */}
             <div className="mt-8 pt-4 border-t border-neutral-200 dark:border-neutral-800 flex items-center justify-between">
               <span className="text-xs text-neutral-500">
-                {isEn ? 'Anonymized client reference' : 'Анонімізований клієнтський кейс'}
+                Anonymized client reference
               </span>
               <button
                 onClick={() => {
                   setSelectedCase(null);
-                  onOpenContact(`Case ${selectedCase.number}: ${selectedCase.title[lang]}`);
+                  onOpenContact(`Case ${selectedCase.number}: ${selectedCase.title.en}`);
                 }}
                 type="button"
                 className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded transition-colors"
               >
-                <span>{isEn ? 'Inquire about similar scope' : 'Обговорити схожий проєкт'}</span>
+                <span>Inquire about similar scope</span>
                 <ArrowUpRight className="w-3.5 h-3.5" />
               </button>
             </div>

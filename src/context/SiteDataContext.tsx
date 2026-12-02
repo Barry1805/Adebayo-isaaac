@@ -79,13 +79,43 @@ export function buildSlotId(date: string, time: string): string {
   return sanitizeId(`${date}__${time.replace(':', '-')}`, 'slot');
 }
 
+export interface AdminSecurityStatus {
+  totpConfigured: boolean;
+  totpSource: 'env' | 'enrolled' | 'unconfigured';
+  twoFactorVerified: boolean;
+  idleTimeoutMinutes: number;
+  remainingSeconds: number;
+  lockoutRemainingSeconds: number;
+  notificationsConfigured: boolean;
+}
+
+export interface TotpSetupPayload {
+  qrDataUrl: string;
+  manualKey: string;
+  issuer: string;
+  account: string;
+}
+
 interface SiteDataContextValue {
-  // Auth
+  // Auth & 2FA (in-memory only — never persisted to Web Storage)
   user: User | null;
   authLoading: boolean;
   isAdmin: boolean;
+  isTwoFactorVerified: boolean;
+  adminSecurityStatus: AdminSecurityStatus | null;
+  adminSecurityLoading: boolean;
+  sessionTimeoutNotice: string | null;
+  clearSessionTimeoutNotice: () => void;
   signInAdmin: () => Promise<void>;
-  signOutAdmin: () => Promise<void>;
+  signOutAdmin: (reasonNotice?: string) => Promise<void>;
+  lockTwoFactorSession: (reasonNotice?: string) => Promise<void>;
+  refreshAdminSecurityStatus: (passive?: boolean) => Promise<AdminSecurityStatus | null>;
+  startTotpSetup: () => Promise<TotpSetupPayload>;
+  confirmTotpSetup: (code: string) => Promise<void>;
+  verifyTotpLogin: (code: string) => Promise<void>;
+  sendAdminHeartbeat: () => Promise<{ remainingSeconds: number; idleTimeoutMinutes: number } | null>;
+  updateAdminTimeoutMinutes: (minutes: number) => Promise<number>;
+  resetTotpEnrollment: (currentCode: string) => Promise<void>;
 
   // Live portfolio & booking data (automatically falls back to defaults until seeded)
   callAgendas: CallAgenda[];
@@ -188,14 +218,30 @@ export const SiteDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [inquiries, setInquiries] = useState<InquiryRecord[]>([]);
   const signInPromiseRef = useRef<Promise<void> | null>(null);
 
+  // In-memory 2FA Bearer token & security status (never written to localStorage/sessionStorage)
+  const [twoFactorToken, setTwoFactorToken] = useState<string | null>(null);
+  const [adminSecurityStatus, setAdminSecurityStatus] = useState<AdminSecurityStatus | null>(null);
+  const [adminSecurityLoading, setAdminSecurityLoading] = useState<boolean>(false);
+  const [sessionTimeoutNotice, setSessionTimeoutNotice] = useState<string | null>(null);
+
   const isAdmin = Boolean(
     user && user.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase() && user.emailVerified
   );
+
+  const isTwoFactorVerified = Boolean(isAdmin && twoFactorToken);
+
+  const clearSessionTimeoutNotice = () => setSessionTimeoutNotice(null);
 
   // Firebase Auth listener
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, (nextUser) => {
       setUser(nextUser);
+      if (!nextUser) {
+        setTwoFactorToken(null);
+        setAdminSecurityStatus(null);
+        setBookings([]);
+        setInquiries([]);
+      }
       setAuthLoading(false);
     });
     return () => unsub();
@@ -458,9 +504,9 @@ export const SiteDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     };
   }, []);
 
-  // Admin-only listeners for PII collections
+  // Admin-only listeners for PII collections — strictly gated on BOTH verified admin identity AND 2FA unlock
   useEffect(() => {
-    if (!isAdmin) {
+    if (!isAdmin || !twoFactorToken) {
       setBookings([]);
       setInquiries([]);
       return;
@@ -525,7 +571,7 @@ export const SiteDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       unsubBookings();
       unsubInquiries();
     };
-  }, [isAdmin]);
+  }, [isAdmin, twoFactorToken]);
 
   // Resolved public data (Firestore if populated, otherwise static fallback)
   const callAgendas = useMemo(
@@ -612,6 +658,7 @@ export const SiteDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
 
     const pending = (async () => {
+      setSessionTimeoutNotice(null);
       await signInWithPopup(auth, googleProvider);
     })();
 
@@ -623,8 +670,291 @@ export const SiteDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
   };
 
-  const signOutAdmin = async () => {
+  const revokeServerSession = async (tokenOverride?: string | null) => {
+    const activeTwoFactor = tokenOverride ?? twoFactorToken;
+    if (!user) return;
+    try {
+      const idToken = await user.getIdToken();
+      await fetch('/api/admin/auth/logout', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${idToken}`,
+          ...(activeTwoFactor ? { 'X-Admin-2FA-Token': activeTwoFactor } : {}),
+        },
+      });
+    } catch {
+      // Best-effort server revocation
+    }
+  };
+
+  const lockTwoFactorSession = async (reasonNotice?: string) => {
+    const prevToken = twoFactorToken;
+    setTwoFactorToken(null);
+    setBookings([]);
+    setInquiries([]);
+    if (reasonNotice) {
+      setSessionTimeoutNotice(reasonNotice);
+    }
+    await revokeServerSession(prevToken);
+  };
+
+  const signOutAdmin = async (reasonNotice?: string) => {
+    const prevToken = twoFactorToken;
+    setTwoFactorToken(null);
+    setAdminSecurityStatus(null);
+    setBookings([]);
+    setInquiries([]);
+    if (reasonNotice) {
+      setSessionTimeoutNotice(reasonNotice);
+    }
+    await revokeServerSession(prevToken);
     await firebaseSignOut(auth);
+  };
+
+  const refreshAdminSecurityStatus = async (
+    passive = true
+  ): Promise<AdminSecurityStatus | null> => {
+    if (!user || !isAdmin) {
+      setAdminSecurityStatus(null);
+      return null;
+    }
+    setAdminSecurityLoading(true);
+    try {
+      const idToken = await user.getIdToken();
+      const res = await fetch(`/api/admin/auth/status?passive=${passive ? '1' : '0'}`, {
+        headers: {
+          Authorization: `Bearer ${idToken}`,
+          ...(twoFactorToken ? { 'X-Admin-2FA-Token': twoFactorToken } : {}),
+        },
+      });
+      const data = (await res.json().catch(() => null)) as
+        | (AdminSecurityStatus & { ok?: boolean; sessionTimedOut?: boolean; error?: string })
+        | null;
+      if (!res.ok || !data?.ok) {
+        return null;
+      }
+      if (twoFactorToken && !data.twoFactorVerified) {
+        setTwoFactorToken(null);
+        setBookings([]);
+        setInquiries([]);
+        if (data.sessionTimedOut) {
+          setSessionTimeoutNotice(
+            `Session locked after ${data.idleTimeoutMinutes} minutes of inactivity.`
+          );
+        }
+      }
+      setAdminSecurityStatus(data);
+      return data;
+    } finally {
+      setAdminSecurityLoading(false);
+    }
+  };
+
+  const startTotpSetup = async (): Promise<TotpSetupPayload> => {
+    if (!user || !isAdmin) {
+      throw new Error('Verified owner Google sign-in required first.');
+    }
+    const idToken = await user.getIdToken();
+    const res = await fetch('/api/admin/auth/totp/setup', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${idToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({}),
+    });
+    const data = (await res.json().catch(() => ({}))) as Partial<TotpSetupPayload> & {
+      ok?: boolean;
+      error?: string;
+    };
+    if (!res.ok || !data.ok || !data.qrDataUrl || !data.manualKey) {
+      throw new Error(data.error || 'Failed to generate Google Authenticator setup QR.');
+    }
+    return {
+      qrDataUrl: data.qrDataUrl,
+      manualKey: data.manualKey,
+      issuer: data.issuer || 'Isaac Adebayo Admin',
+      account: data.account || user.email || ADMIN_EMAIL,
+    };
+  };
+
+  const confirmTotpSetup = async (code: string): Promise<void> => {
+    if (!user || !isAdmin) {
+      throw new Error('Verified owner Google sign-in required first.');
+    }
+    const idToken = await user.getIdToken();
+    const res = await fetch('/api/admin/auth/totp/confirm-setup', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${idToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ code }),
+    });
+    const data = (await res.json().catch(() => ({}))) as {
+      ok?: boolean;
+      twoFactorToken?: string;
+      idleTimeoutMinutes?: number;
+      remainingSeconds?: number;
+      error?: string;
+    };
+    if (!res.ok || !data.ok || !data.twoFactorToken) {
+      throw new Error(data.error || 'Could not confirm Google Authenticator code.');
+    }
+    setSessionTimeoutNotice(null);
+    setTwoFactorToken(data.twoFactorToken);
+    await refreshAdminSecurityStatus(true);
+  };
+
+  const verifyTotpLogin = async (code: string): Promise<void> => {
+    if (!user || !isAdmin) {
+      throw new Error('Verified owner Google sign-in required first.');
+    }
+    const idToken = await user.getIdToken();
+    const res = await fetch('/api/admin/auth/totp/verify', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${idToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ code }),
+    });
+    const data = (await res.json().catch(() => ({}))) as {
+      ok?: boolean;
+      twoFactorToken?: string;
+      idleTimeoutMinutes?: number;
+      remainingSeconds?: number;
+      error?: string;
+    };
+    if (!res.ok || !data.ok || !data.twoFactorToken) {
+      throw new Error(data.error || 'Invalid Google Authenticator verification code.');
+    }
+    setSessionTimeoutNotice(null);
+    setTwoFactorToken(data.twoFactorToken);
+    setAdminSecurityStatus((prev) =>
+      prev
+        ? {
+            ...prev,
+            twoFactorVerified: true,
+            idleTimeoutMinutes: data.idleTimeoutMinutes ?? prev.idleTimeoutMinutes,
+            remainingSeconds: data.remainingSeconds ?? prev.remainingSeconds,
+          }
+        : prev
+    );
+  };
+
+  const sendAdminHeartbeat = async (): Promise<{
+    remainingSeconds: number;
+    idleTimeoutMinutes: number;
+  } | null> => {
+    if (!user || !isAdmin || !twoFactorToken) return null;
+    try {
+      const idToken = await user.getIdToken();
+      const res = await fetch('/api/admin/auth/heartbeat', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${idToken}`,
+          'X-Admin-2FA-Token': twoFactorToken,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({}),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        code?: string;
+        remainingSeconds?: number;
+        idleTimeoutMinutes?: number;
+      };
+      if (res.status === 401) {
+        const timeoutMins = adminSecurityStatus?.idleTimeoutMinutes ?? 15;
+        await signOutAdmin(
+          data.code === 'SESSION_TIMEOUT'
+            ? `Admin session timed out after ${timeoutMins} minutes of inactivity.`
+            : 'Admin 2FA session expired. Please sign in again.'
+        );
+        return null;
+      }
+      if (res.ok && data.ok) {
+        setAdminSecurityStatus((prev) =>
+          prev
+            ? {
+                ...prev,
+                idleTimeoutMinutes: data.idleTimeoutMinutes ?? prev.idleTimeoutMinutes,
+                remainingSeconds: data.remainingSeconds ?? prev.remainingSeconds,
+              }
+            : prev
+        );
+        return {
+          remainingSeconds: data.remainingSeconds ?? 900,
+          idleTimeoutMinutes: data.idleTimeoutMinutes ?? 15,
+        };
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  };
+
+  const updateAdminTimeoutMinutes = async (minutes: number): Promise<number> => {
+    if (!user || !isAdmin || !twoFactorToken) {
+      throw new Error('Active 2FA admin session required.');
+    }
+    const idToken = await user.getIdToken();
+    const res = await fetch('/api/admin/settings/security', {
+      method: 'PUT',
+      headers: {
+        Authorization: `Bearer ${idToken}`,
+        'X-Admin-2FA-Token': twoFactorToken,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ idleTimeoutMinutes: minutes }),
+    });
+    const data = (await res.json().catch(() => ({}))) as {
+      ok?: boolean;
+      idleTimeoutMinutes?: number;
+      remainingSeconds?: number;
+      error?: string;
+    };
+    if (!res.ok || !data.ok || typeof data.idleTimeoutMinutes !== 'number') {
+      throw new Error(data.error || 'Failed to update inactivity timeout.');
+    }
+    setAdminSecurityStatus((prev) =>
+      prev
+        ? {
+            ...prev,
+            idleTimeoutMinutes: data.idleTimeoutMinutes!,
+            remainingSeconds: data.remainingSeconds ?? data.idleTimeoutMinutes! * 60,
+          }
+        : prev
+    );
+    return data.idleTimeoutMinutes;
+  };
+
+  const resetTotpEnrollment = async (currentCode: string): Promise<void> => {
+    if (!user || !isAdmin || !twoFactorToken) {
+      throw new Error('Active 2FA admin session required.');
+    }
+    const idToken = await user.getIdToken();
+    const res = await fetch('/api/admin/settings/security', {
+      method: 'PUT',
+      headers: {
+        Authorization: `Bearer ${idToken}`,
+        'X-Admin-2FA-Token': twoFactorToken,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ action: 'reset-totp', currentCode }),
+    });
+    const data = (await res.json().catch(() => ({}))) as {
+      ok?: boolean;
+      error?: string;
+    };
+    if (!res.ok || !data.ok) {
+      throw new Error(data.error || 'Failed to reset Google Authenticator.');
+    }
+    setTwoFactorToken(null);
+    setBookings([]);
+    setInquiries([]);
+    await refreshAdminSecurityStatus(true);
   };
 
   const submitBooking: SiteDataContextValue['submitBooking'] = async (payload) => {
@@ -800,20 +1130,26 @@ export const SiteDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   const saveProfileContent = async (profile: ProfileContent) => {
-    const principles = (profile.principles || []).slice(0, 6).map((p) => ({
-      titleEn: clampString(p.titleEn, 160),
-      titleUk: clampString(p.titleUk, 160),
-      descEn: clampString(p.descEn, 400),
-      descUk: clampString(p.descUk, 400),
-    }));
+    const headlineEn = clampString(profile.aboutHeadlineEn, 180);
+    const leadEn = clampString(profile.aboutLeadEn, 800);
+    const principles = (profile.principles || []).slice(0, 6).map((p) => {
+      const titleEn = clampString(p.titleEn, 160);
+      const descEn = clampString(p.descEn, 400);
+      return {
+        titleEn,
+        titleUk: clampString(p.titleUk, 160) || titleEn,
+        descEn,
+        descUk: clampString(p.descUk, 400) || descEn,
+      };
+    });
     try {
       await setDoc(doc(db, 'siteConfig', 'profile'), {
         heroYears: clampString(profile.heroYears, 20) || '6+',
         heroCertCount: clampString(profile.heroCertCount, 20) || '4',
-        aboutHeadlineEn: clampString(profile.aboutHeadlineEn, 180),
-        aboutHeadlineUk: clampString(profile.aboutHeadlineUk, 180),
-        aboutLeadEn: clampString(profile.aboutLeadEn, 800),
-        aboutLeadUk: clampString(profile.aboutLeadUk, 800),
+        aboutHeadlineEn: headlineEn,
+        aboutHeadlineUk: clampString(profile.aboutHeadlineUk, 180) || headlineEn,
+        aboutLeadEn: leadEn,
+        aboutLeadUk: clampString(profile.aboutLeadUk, 800) || leadEn,
         principles: principles.length > 0 ? principles : DEFAULT_PROFILE_CONTENT.principles,
         updatedAt: serverTimestamp(),
       });
@@ -897,6 +1233,8 @@ export const SiteDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const saveCaseStudy = async (study: CaseStudy, sortOrder: number) => {
     const docId = sanitizeId(study.id, 'case');
+    const highlightsEn = cleanStringArray(study.technicalHighlights.en, 10, 400);
+    const cleanedHighlightsUk = cleanStringArray(study.technicalHighlights.uk, 10, 400);
     try {
       await setDoc(doc(db, 'caseStudies', docId), {
         number: clampString(study.number, 10) || '01',
@@ -914,12 +1252,8 @@ export const SiteDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         metricValue: clampString(study.metric?.value, 40),
         metricLabelEn: clampString(study.metric?.label.en, 200),
         metricLabelUk: clampString(study.metric?.label.uk, 200) || clampString(study.metric?.label.en, 200),
-        highlightsEn: cleanStringArray(study.technicalHighlights.en, 10, 400),
-        highlightsUk: cleanStringArray(
-          study.technicalHighlights.uk.length ? study.technicalHighlights.uk : study.technicalHighlights.en,
-          10,
-          400
-        ),
+        highlightsEn,
+        highlightsUk: cleanedHighlightsUk.length > 0 ? cleanedHighlightsUk : highlightsEn,
         tools: cleanStringArray(study.tools, 12, 80),
         sortOrder: Math.min(999, Math.max(0, Math.round(sortOrder))),
         updatedAt: serverTimestamp(),
@@ -940,12 +1274,14 @@ export const SiteDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const saveCertification = async (cert: Certification, sortOrder: number) => {
     const docId = sanitizeId(cert.id, 'cert');
+    const rawVerify = clampString(cert.verifyUrl, 400);
+    const safeVerify = /^https?:\/\/[^\s<>"]+$/i.test(rawVerify) ? rawVerify : '';
     try {
       await setDoc(doc(db, 'certifications', docId), {
         number: clampString(cert.number, 10) || '01',
         title: clampString(cert.title, 200),
         code: clampString(cert.code, 40),
-        verifyUrl: clampString(cert.verifyUrl, 400),
+        verifyUrl: safeVerify,
         issuedBy: clampString(cert.issuedBy, 120) || 'Atlassian',
         skills: cleanStringArray(cert.skills, 10, 120),
         sortOrder: Math.min(999, Math.max(0, Math.round(sortOrder))),
@@ -967,6 +1303,8 @@ export const SiteDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const savePillar = async (pillar: CapabilityPillar & { id: string }, sortOrder: number) => {
     const docId = sanitizeId(pillar.id, 'pillar');
+    const itemsEn = cleanStringArray(pillar.items.en, 10, 240);
+    const cleanedItemsUk = cleanStringArray(pillar.items.uk, 10, 240);
     try {
       await setDoc(doc(db, 'pillars', docId), {
         number: clampString(pillar.number, 10) || '01',
@@ -974,8 +1312,8 @@ export const SiteDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         titleUk: clampString(pillar.title.uk, 180) || clampString(pillar.title.en, 180),
         descriptionEn: clampString(pillar.description.en, 600),
         descriptionUk: clampString(pillar.description.uk, 600) || clampString(pillar.description.en, 600),
-        itemsEn: cleanStringArray(pillar.items.en, 10, 240),
-        itemsUk: cleanStringArray(pillar.items.uk.length ? pillar.items.uk : pillar.items.en, 10, 240),
+        itemsEn,
+        itemsUk: cleanedItemsUk.length > 0 ? cleanedItemsUk : itemsEn,
         sortOrder: Math.min(999, Math.max(0, Math.round(sortOrder))),
         updatedAt: serverTimestamp(),
       });
@@ -1022,6 +1360,8 @@ export const SiteDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const saveEngagementTier = async (tier: EngagementTier & { id: string }, sortOrder: number) => {
     const docId = sanitizeId(tier.id, 'tier');
+    const deliverablesEn = cleanStringArray(tier.deliverables.en, 10, 200);
+    const cleanedDeliverablesUk = cleanStringArray(tier.deliverables.uk, 10, 200);
     try {
       await setDoc(doc(db, 'engagementTiers', docId), {
         number: clampString(tier.number, 10) || '01',
@@ -1031,12 +1371,8 @@ export const SiteDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         descriptionUk: clampString(tier.description.uk, 600) || clampString(tier.description.en, 600),
         idealForEn: clampString(tier.idealFor.en, 600),
         idealForUk: clampString(tier.idealFor.uk, 600) || clampString(tier.idealFor.en, 600),
-        deliverablesEn: cleanStringArray(tier.deliverables.en, 10, 200),
-        deliverablesUk: cleanStringArray(
-          tier.deliverables.uk.length ? tier.deliverables.uk : tier.deliverables.en,
-          10,
-          200
-        ),
+        deliverablesEn,
+        deliverablesUk: cleanedDeliverablesUk.length > 0 ? cleanedDeliverablesUk : deliverablesEn,
         sortOrder: Math.min(999, Math.max(0, Math.round(sortOrder))),
         updatedAt: serverTimestamp(),
       });
@@ -1189,8 +1525,21 @@ export const SiteDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     user,
     authLoading,
     isAdmin,
+    isTwoFactorVerified,
+    adminSecurityStatus,
+    adminSecurityLoading,
+    sessionTimeoutNotice,
+    clearSessionTimeoutNotice,
     signInAdmin,
     signOutAdmin,
+    lockTwoFactorSession,
+    refreshAdminSecurityStatus,
+    startTotpSetup,
+    confirmTotpSetup,
+    verifyTotpLogin,
+    sendAdminHeartbeat,
+    updateAdminTimeoutMinutes,
+    resetTotpEnrollment,
     callAgendas,
     bookingSettings,
     profileContent,

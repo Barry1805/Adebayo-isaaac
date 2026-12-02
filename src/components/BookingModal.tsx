@@ -16,12 +16,10 @@ import {
   Building2
 } from 'lucide-react';
 import { useSiteData } from '../context/SiteDataContext.tsx';
-import { Language } from '../types/index.ts';
 
 interface BookingModalProps {
   isOpen: boolean;
   onClose: () => void;
-  lang: Language;
   initialTopic?: string;
 }
 
@@ -35,10 +33,8 @@ function formatIsoDate(d: Date): string {
 export const BookingModal: React.FC<BookingModalProps> = ({
   isOpen,
   onClose,
-  lang,
   initialTopic,
 }) => {
-  const isEn = lang === 'en';
   const { callAgendas, bookingSettings, bookedSlots, submitBooking } = useSiteData();
 
   const activeAgendas = useMemo(
@@ -135,9 +131,10 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const firstDayIndex = new Date(year, month, 1).getDay(); // 0 is Sun
 
-  const monthNames = isEn
-    ? ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
-    : ['Січень', 'Лютий', 'Березень', 'Квітень', 'Травень', 'Червень', 'Липень', 'Серпень', 'Вересень', 'Жовтень', 'Листопад', 'Грудень'];
+  const monthNames = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December',
+  ];
 
   const handlePrevMonth = () => {
     setCurrentMonth(new Date(year, month - 1, 1));
@@ -194,9 +191,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       setStep(3);
     } catch {
       setSubmitError(
-        isEn
-          ? 'This slot could not be reserved (it may have just been booked). Please select another time slot or try again.'
-          : 'Не вдалося забронювати цей слот (можливо, його щойно зайняли). Будь ласка, оберіть інший час.'
+        'This slot could not be reserved (it may have just been booked). Please select another time slot or try again.'
       );
     } finally {
       setIsSubmitting(false);
@@ -257,13 +252,13 @@ export const BookingModal: React.FC<BookingModalProps> = ({
             </div>
             <div className="min-w-0">
               <h3 className="text-sm sm:text-base font-semibold text-neutral-900 dark:text-neutral-100 flex flex-wrap items-center gap-2">
-                <span>{isEn ? 'Book a Discovery Call' : 'Забронювати консультацію'}</span>
+                <span>Book a Discovery Call</span>
                 <span className="text-[11px] font-mono text-emerald-600 dark:text-emerald-400 font-normal px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/40">
-                  {isEn ? `${durationMinutes} Min · Video` : `${durationMinutes} хв · Відео`}
+                  {durationMinutes} Min · Video
                 </span>
               </h3>
               <p className="text-xs text-neutral-500">
-                {isEn ? 'Direct 1-on-1 architecture consultation with Isaac Adebayo' : 'Індивідуальна архітектурна сесія з Ісааком Адебайо'}
+                Direct 1-on-1 architecture consultation with Isaac Adebayo
               </p>
             </div>
           </div>
@@ -379,8 +374,8 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                 {/* Right: Available Time Slots */}
                 <div className="md:col-span-5 p-4 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#19191d] space-y-3">
                   <div className="text-xs font-mono uppercase text-neutral-400 flex items-center justify-between pb-2 border-b border-neutral-100 dark:border-neutral-800">
-                    <span>{isEn ? 'Available Slots' : 'Вільний час'}</span>
-                    <span className="text-neutral-500 font-sans">{selectedDate.toLocaleDateString(isEn ? 'en-US' : 'uk-UA', { weekday: 'short', month: 'short', day: 'numeric' })}</span>
+                    <span>Available Slots</span>
+                    <span className="text-neutral-500 font-sans">{selectedDate.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</span>
                   </div>
 
                   <div className="space-y-1.5 max-h-56 overflow-y-auto pr-1">
@@ -403,7 +398,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         >
                           <span>{slot}</span>
                           {isBooked ? (
-                            <span className="text-[10px] no-underline uppercase">{isEn ? 'Booked' : 'Зайнято'}</span>
+                            <span className="text-[10px] no-underline uppercase">Booked</span>
                           ) : (
                             isTimeActive && <CheckCircle2 className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
                           )}
@@ -418,14 +413,14 @@ export const BookingModal: React.FC<BookingModalProps> = ({
               {/* Step 1 Actions */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-4 border-t border-neutral-200 dark:border-neutral-800">
                 <div className="text-xs text-neutral-500">
-                  {selectedDate.toLocaleDateString(isEn ? 'en-US' : 'uk-UA', { month: 'long', day: 'numeric', year: 'numeric' })} at {selectedTime} ({timezone})
+                  {selectedDate.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })} at {selectedTime} ({timezone})
                 </div>
                 <button
                   onClick={() => setStep(2)}
                   type="button"
                   className="w-full sm:w-auto px-5 py-2.5 sm:py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded transition-colors shadow-xs text-center cursor-pointer"
                 >
-                  {isEn ? 'Continue to Call Agenda →' : 'Перейти до деталей дзвінка →'}
+                  Continue to Call Agenda →
                 </button>
               </div>
             </div>
@@ -435,14 +430,14 @@ export const BookingModal: React.FC<BookingModalProps> = ({
             <form onSubmit={handleConfirmBooking} className="space-y-5">
               <div className="flex items-center justify-between text-xs text-neutral-500 pb-2 border-b border-neutral-200 dark:border-neutral-800">
                 <span className="font-mono uppercase">
-                  {isEn ? 'Call Details & Agenda' : 'Деталі та тема дзвінка'}
+                  Call Details & Agenda
                 </span>
                 <button
                   type="button"
                   onClick={() => setStep(1)}
                   className="text-blue-600 dark:text-blue-400 hover:underline"
                 >
-                  {isEn ? '← Change Date & Time' : '← Змінити дату та час'}
+                  ← Change Date & Time
                 </button>
               </div>
 
@@ -451,7 +446,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                 <div className="flex flex-wrap items-center gap-2">
                   <CalendarIcon className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
                   <span className="font-semibold">
-                    {selectedDate.toLocaleDateString(isEn ? 'en-US' : 'uk-UA', { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' })}
+                    {selectedDate.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' })}
                   </span>
                   <span>·</span>
                   <span className="font-mono">{selectedTime} ({timezone})</span>
@@ -462,7 +457,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-mono uppercase text-neutral-500 mb-1.5">
-                    {isEn ? 'Full Name' : 'Ваше ім’я'} *
+                    Full Name *
                   </label>
                   <div className="relative">
                     <User className="w-4 h-4 text-neutral-400 absolute left-3 top-2.5" />
@@ -471,7 +466,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       required
                       value={name}
                       onChange={(e) => setName(e.target.value)}
-                      placeholder={isEn ? 'Sarah Jenkins' : 'Олена Коваль'}
+                      placeholder="Sarah Jenkins"
                       className="w-full pl-9 pr-3 py-2 text-sm rounded border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#121214] text-neutral-900 dark:text-neutral-100 focus:outline-hidden focus:border-blue-600"
                     />
                   </div>
@@ -479,7 +474,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 
                 <div>
                   <label className="block text-xs font-mono uppercase text-neutral-500 mb-1.5">
-                    {isEn ? 'Work Email' : 'Робочий Email'} *
+                    Work Email *
                   </label>
                   <div className="relative">
                     <Mail className="w-4 h-4 text-neutral-400 absolute left-3 top-2.5" />
@@ -498,7 +493,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-mono uppercase text-neutral-500 mb-1.5">
-                    {isEn ? 'Company / Organization' : 'Компанія / Проєкт'}
+                    Company / Organization
                   </label>
                   <div className="relative">
                     <Building2 className="w-4 h-4 text-neutral-400 absolute left-3 top-2.5" />
@@ -506,7 +501,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       type="text"
                       value={company}
                       onChange={(e) => setCompany(e.target.value)}
-                      placeholder={isEn ? 'Acme Corp (150 users)' : 'Tech Solutions'}
+                      placeholder="Acme Corp (150 users)"
                       className="w-full pl-9 pr-3 py-2 text-sm rounded border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#121214] text-neutral-900 dark:text-neutral-100 focus:outline-hidden focus:border-blue-600"
                     />
                   </div>
@@ -514,7 +509,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 
                 <div>
                   <label className="block text-xs font-mono uppercase text-neutral-500 mb-1.5">
-                    {isEn ? 'Current Environment' : 'Поточне середовище'}
+                    Current Environment
                   </label>
                   <select
                     value={environment}
@@ -531,7 +526,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 
               <div>
                 <label className="block text-xs font-mono uppercase text-neutral-500 mb-1.5">
-                  {isEn ? 'Discovery Focus Area (Call Agenda)' : 'Головна тема консультації'}
+                  Discovery Focus Area (Call Agenda)
                 </label>
                 <select
                   value={callTopic}
@@ -556,13 +551,13 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 
               <div>
                 <label className="block text-xs font-mono uppercase text-neutral-500 mb-1.5">
-                  {isEn ? 'What is the primary question or decision you are facing?' : 'Яке ключове питання або виклик зараз стоїть перед командою?'}
+                  What is the primary question or decision you are facing?
                 </label>
                 <textarea
                   rows={3}
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  placeholder={isEn ? 'e.g. Planning a cloud migration in Q2, need to audit our custom fields and assess plugin parity...' : 'Наприклад: готуємося до переходу в хмару, хочемо перевірити стан полів та налаштувати JSM...'}
+                  placeholder="e.g. Planning a cloud migration in Q2, need to audit our custom fields and assess plugin parity..."
                   className="w-full px-3.5 py-2 text-sm rounded border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#121214] text-neutral-900 dark:text-neutral-100 focus:outline-hidden focus:border-blue-600"
                 />
               </div>
@@ -579,16 +574,14 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   onClick={() => setStep(1)}
                   className="w-full sm:w-auto py-2 text-xs text-neutral-500 hover:text-neutral-900 dark:hover:text-white text-center"
                 >
-                  {isEn ? 'Back to calendar' : 'Назад до календаря'}
+                  Back to calendar
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmitting}
                   className="w-full sm:w-auto px-6 py-2.5 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 rounded transition-colors shadow-sm cursor-pointer"
                 >
-                  {isSubmitting
-                    ? isEn ? 'Confirming Reservation...' : 'Бронювання...'
-                    : isEn ? 'Confirm & Book Discovery Call' : 'Підтвердити бронювання дзвінка'}
+                  {isSubmitting ? 'Confirming Reservation...' : 'Confirm & Book Discovery Call'}
                 </button>
               </div>
             </form>
@@ -602,15 +595,13 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 
               <div>
                 <div className="text-xs font-mono text-emerald-600 dark:text-emerald-400 uppercase tracking-wider mb-1">
-                  {isEn ? 'DISCOVERY CALL SCHEDULED' : 'ДЗВІНОК УСПІШНО ЗАБРОНЬОВАНО'}
+                  DISCOVERY CALL SCHEDULED
                 </div>
                 <h3 className="text-xl font-semibold text-neutral-900 dark:text-neutral-100">
-                  {isEn ? `Looking forward to speaking, ${name}!` : `З нетерпінням чекаю на зустріч, ${name}!`}
+                  Looking forward to speaking, {name}!
                 </h3>
                 <p className="text-sm text-neutral-600 dark:text-neutral-400 mt-2 max-w-md mx-auto">
-                  {isEn
-                    ? `A calendar invitation with video bridge details has been dispatched to ${email}.`
-                    : `Запрошення з посиланням на відеодзвінок надіслано на вашу пошту ${email}.`}
+                  A calendar invitation with video bridge details has been dispatched to {email}.
                 </p>
               </div>
 
@@ -623,7 +614,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-0.5 sm:gap-4">
                   <span className="text-neutral-500">Date & Time:</span>
                   <span className="font-medium text-neutral-800 dark:text-neutral-200">
-                    {selectedDate.toLocaleDateString(isEn ? 'en-US' : 'uk-UA', { month: 'short', day: 'numeric', year: 'numeric' })} at {selectedTime} ({timezone})
+                    {selectedDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} at {selectedTime} ({timezone})
                   </span>
                 </div>
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-0.5 sm:gap-4">
@@ -645,7 +636,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded transition-colors shadow-xs"
                 >
                   <ExternalLink className="w-3.5 h-3.5" />
-                  <span>{isEn ? 'Add to Google Calendar' : 'Додати в Google Calendar'}</span>
+                  <span>Add to Google Calendar</span>
                 </a>
 
                 <button
@@ -654,7 +645,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-neutral-800 dark:text-neutral-200 bg-neutral-100 hover:bg-neutral-200 dark:bg-neutral-800 dark:hover:bg-neutral-700 border border-neutral-300 dark:border-neutral-700 rounded transition-colors"
                 >
                   <Download className="w-3.5 h-3.5" />
-                  <span>{isEn ? 'Download .ICS (Outlook / Apple)' : 'Завантажити .ICS (Outlook / Apple)'}</span>
+                  <span>Download .ICS (Outlook / Apple)</span>
                 </button>
               </div>
 
@@ -664,7 +655,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   type="button"
                   className="text-xs font-mono text-neutral-500 hover:text-neutral-900 dark:hover:text-white"
                 >
-                  {isEn ? 'Done and return to site' : 'Готово, повернутися на сайт'}
+                  Done and return to site
                 </button>
               </div>
             </div>

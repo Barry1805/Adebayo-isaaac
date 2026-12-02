@@ -20,7 +20,7 @@ import { BookingModal } from './components/BookingModal.tsx';
 import { AdminPage } from './components/AdminPage.tsx';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import { SiteDataProvider } from './context/SiteDataContext.tsx';
-import { DeploymentType, Language } from './types/index.ts';
+import { DeploymentType } from './types/index.ts';
 
 function isAdminRouteActive(): boolean {
   if (typeof window === 'undefined') return false;
@@ -31,7 +31,6 @@ function isAdminRouteActive(): boolean {
 }
 
 export default function App() {
-  const [lang, setLang] = useState<Language>('en');
   const [isDark, setIsDark] = useState<boolean>(true);
   const [isAdminView, setIsAdminView] = useState<boolean>(() => isAdminRouteActive());
   
@@ -66,10 +65,6 @@ export default function App() {
       document.body.className = 'bg-[#f4f6fa] text-[#171717] antialiased selection:bg-blue-600 selection:text-white transition-colors duration-200';
     }
   }, [isDark]);
-
-  const handleToggleLang = () => {
-    setLang((prev) => (prev === 'en' ? 'uk' : 'en'));
-  };
 
   const handleToggleTheme = () => {
     setIsDark((prev) => !prev);
@@ -148,8 +143,6 @@ export default function App() {
             <div className="relative z-10 min-h-screen flex flex-col">
               {/* Top Bar Header */}
               <Header
-                lang={lang}
-                onToggleLang={handleToggleLang}
                 isDark={isDark}
                 onToggleTheme={handleToggleTheme}
                 onOpenContact={handleOpenContact}
@@ -159,44 +152,31 @@ export default function App() {
               {/* Main Content Sections — Ordered for Narrative & Nav Alignment */}
               <main className="flex-1">
                 <Hero
-                  lang={lang}
                   onOpenContact={() => handleOpenContact()}
                   onOpenBooking={() => handleOpenBooking()}
                 />
 
-                <InteractiveModel
-                  lang={lang}
-                />
+                <InteractiveModel />
 
                 <CaseStudies
-                  lang={lang}
                   onOpenContact={handleOpenContact}
                 />
 
-                <Expertise
-                  lang={lang}
-                />
+                <Expertise />
 
                 <EngagementTiers
-                  lang={lang}
                   onSelectTier={handleSelectTier}
                 />
 
-                <Credentials
-                  lang={lang}
-                />
+                <Credentials />
 
                 <AssessmentTool
-                  lang={lang}
                   onApplyAssessmentToContact={handleApplyAssessmentToContact}
                 />
 
-                <About
-                  lang={lang}
-                />
+                <About />
 
                 <Contact
-                  lang={lang}
                   prefilledScope={contactScope}
                   prefilledMessage={contactMessage}
                   prefilledDeployment={contactDeployment}
@@ -206,7 +186,6 @@ export default function App() {
 
               {/* Footer */}
               <Footer
-                lang={lang}
                 onOpenAdmin={handleOpenAdmin}
               />
             </div>
@@ -215,7 +194,6 @@ export default function App() {
             <BookingModal
               isOpen={bookingOpen}
               onClose={handleCloseBooking}
-              lang={lang}
               initialTopic={bookingTopic}
             />
           </div>
